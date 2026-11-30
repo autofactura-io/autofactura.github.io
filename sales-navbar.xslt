@@ -20,7 +20,6 @@ exclude-result-prefixes="session portal"
 	<xsl:import href="common.xslt"/>
 	<xsl:import href="~/widgets/page_navbar.xslt"/>
 	<xsl:import href="widgets/combobox.xslt"/>
-	<xsl:import href="/reportes/portal_reportes_nav.xslt?v=20261130_1"/>
 
 	<xsl:param name="session:user_login"/>
 
@@ -75,7 +74,7 @@ exclude-result-prefixes="session portal"
 .page-menu fieldset:has(> #cfdi-sentido),
 .page-menu fieldset:has(> #cfdi-estatus) { min-width: 9rem; flex: 0 1 auto; }
 
-.navbar form {
+.navbar > form {
     display: flex;
     flex-direction: row;
     padding-left: 0;
@@ -92,7 +91,7 @@ exclude-result-prefixes="session portal"
 				<xsl:choose>
 					<xsl:when test="reporte/filtros">
 						<xsl:if test="normalize-space($session:user_login) != '' and translate(normalize-space($session:user_login),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') != 'mayorga'">
-							<xsl:apply-templates select="reporte" mode="portal:filter-panel"/>
+							<div class="portal-filter-section" xo-store="active" xo-stylesheet="/reportes/portal_reportes_nav.xslt?v=20261130_3"/>
 						</xsl:if>
 					</xsl:when>
 					<xsl:otherwise>

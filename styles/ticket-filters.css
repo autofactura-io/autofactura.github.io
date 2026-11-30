@@ -21,6 +21,37 @@
     transition-delay: 0s;
 }
 
+/* Preserve the fixed panel while existing clients refresh the legacy Bootstrap markup. */
+.navbar-expand-md autofactura-filters > .ticket-filter-sidebar.offcanvas {
+    position: fixed;
+    z-index: 1050;
+    width: min(400px, 100vw) !important;
+    height: 100% !important;
+    background: #fff !important;
+    border-left: 1px solid #dee2e6 !important;
+    visibility: hidden !important;
+    transform: translateX(100%) !important;
+    transition: transform .3s ease-in-out, visibility 0s .3s;
+}
+
+.navbar-expand-md autofactura-filters > .ticket-filter-sidebar.offcanvas.is-open {
+    visibility: visible !important;
+    transform: translateX(0) !important;
+    transition-delay: 0s;
+}
+
+.navbar-expand-md autofactura-filters > .ticket-filter-sidebar.offcanvas > .offcanvas-header {
+    display: flex;
+}
+
+.navbar-expand-md autofactura-filters > .ticket-filter-sidebar.offcanvas .offcanvas-body {
+    display: block;
+    flex: 1 1 auto;
+    padding: var(--filter-inset);
+    overflow-y: auto;
+}
+
+
 .ticket-filter-backdrop {
     position: fixed;
     inset: 0;
