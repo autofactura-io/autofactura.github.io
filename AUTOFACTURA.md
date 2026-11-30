@@ -64,3 +64,7 @@ Daily detail uses XOver XML continuations with an inline indicator and
 the “Consultando día…” toast. The document seed uses the stylesheet
 configured in `site.seedLoading`. The portal sets the `loading-icon`
 metadata to `/assets/logo.png`, which is centered in the loader.
+
+The footer maps both the root and Widgets paths for `page_controls.xslt`
+to the report stylesheet. The production shell can resolve the root path
+when XOver renders the active store.

@@ -24,7 +24,7 @@
 			}
 		},
 		"#": "#shell",
-		"#shell": "portal-shell.xml?v=20261130_1",
+		"#shell": "portal-shell.xml?v=20261130_2",
 		"#login": "login.xml",
 		"#loading": true,
 		"#settings": "settings.xml",
@@ -39,7 +39,8 @@
 		"#globalization": [ "assets/globalization/headerText.${xo.session.locale.split('-').shift()}.resx", "assets/globalization/headerText.resx" ],
 		"#sitemap": "autofactura-sitemap.xml?v=20261126_7",
 		"/widgets/page_navbar.xslt": "/page_navbar.xslt?v=20261127_4",
-		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_1",
+		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_2",
+		"/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_2",
 		"/widgets/sitemap.xslt": "/sitemap.xslt",
 		"#factura_global": "factura_global.xml?v=20261126_7",
 		"#factura_cliente": "factura_cliente.xml?v=20261126_7",
