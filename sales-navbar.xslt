@@ -91,7 +91,7 @@ exclude-result-prefixes="session portal"
 				<xsl:choose>
 					<xsl:when test="reporte/filtros">
 						<xsl:if test="normalize-space($session:user_login) != '' and translate(normalize-space($session:user_login),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') != 'mayorga'">
-							<div class="portal-filter-section" xo-store="active" xo-stylesheet="/reportes/portal_reportes_nav.xslt?v=20261130_3"/>
+							<div class="portal-filter-section" xo-store="active" xo-stylesheet="/reportes/portal_reportes_nav.xslt?v=20261130_4"/>
 						</xsl:if>
 					</xsl:when>
 					<xsl:otherwise>

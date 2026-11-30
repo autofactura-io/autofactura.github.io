@@ -68,3 +68,7 @@ metadata to `/assets/logo.png`, which is centered in the loader.
 The footer maps both the root and Widgets paths for `page_controls.xslt`
 to the report stylesheet. The production shell can resolve the root path
 when XOver renders the active store.
+
+The Sales navigation renders report tabs and filters from the active
+store. Both navbar stylesheet paths resolve the same report controls.
+Selecting a tab updates the report for the current month in place.
