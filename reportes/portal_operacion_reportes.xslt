@@ -4,9 +4,18 @@
     xmlns:session="http://panax.io/session"
     xmlns:meta="http://panax.io/metadata"
     exclude-result-prefixes="session meta">
-    <xsl:import href="/reportes/portal_ventas_hojas_conciliadas.xslt?v=20261127_9"/>
+    <xsl:import href="/reportes/portal_ventas_hojas_conciliadas.xslt?v=20261130_1"/>
     <xsl:param name="session:user_login"/>
     <xsl:variable name="authorized" select="normalize-space($session:user_login) != '' and translate(normalize-space($session:user_login),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz') != 'mayorga'"/>
+
+    <xsl:template name="portal-continuation-loading">
+        <xsl:param name="label"/>
+        <xsl:param name="date" select="@fecha"/>
+        <div class="portal-continuation-loading" data-portal-day="{$date}" role="status">
+            <span class="portal-continuation-dots" aria-hidden="true"/>
+            <span><xsl:value-of select="$label"/></span>
+        </div>
+    </xsl:template>
 
     <xsl:template match="/reporte">
         <section class="container-fluid my-3" id="portal-operacion">
@@ -16,10 +25,27 @@
                 <div class="card-body">
                     <xsl:if test="@modulo='facturas'"><h2 class="h4">Facturas</h2></xsl:if>
                     <xsl:choose>
+                        <xsl:when test="$authorized and @mes-cargando">
+                            <div class="portal-month-skeleton" aria-busy="true">
+                                <p class="mb-3" role="status">Cargando <xsl:value-of select="periodos/mes[@id=current()/@mes-cargando]/@titulo"/>…</p>
+                                <div class="portal-month-skeleton-grid" aria-hidden="true"/>
+                            </div>
+                            <style><![CDATA[
+                                .portal-month-skeleton-grid {
+                                    min-height: min(52vh, 26rem);
+                                    background: repeating-linear-gradient(to bottom, #edf1f5 0 .9rem, transparent .9rem 1.75rem);
+                                    border-top: .75rem solid #dce5ed;
+                                    animation: portal-month-pulse 1.4s ease-in-out infinite alternate;
+                                }
+                                @keyframes portal-month-pulse { from { opacity: .55; } to { opacity: 1; } }
+                                @media (prefers-reduced-motion: reduce) { .portal-month-skeleton-grid { animation: none; } }
+                            ]]></style>
+                        </xsl:when>
                         <xsl:when test="$authorized">
                             <xsl:if test="@consultando or @error or not(ventas-historica)">
                             <p class="mt-3 mb-2" role="status">
                                 <xsl:choose>
+                                    <xsl:when test="@consultando and @modulo='ventas'">Consultando mes…</xsl:when>
                                     <xsl:when test="@consultando">Consultando…</xsl:when>
                                     <xsl:when test="@error"><xsl:value-of select="@error"/></xsl:when>
                                     <xsl:when test="model"><xsl:value-of select="model/@meta:totalCount"/> tickets</xsl:when>
@@ -62,12 +88,17 @@
 
     <xsl:template match="grupo">
         <xsl:call-template name="ventas-fila"><xsl:with-param name="nombre" select="@nombre"/></xsl:call-template>
+        <xsl:apply-templates select="detalle-dia[@abierto]" mode="tickets-dia"/>
     </xsl:template>
 
     <xsl:template name="ventas-fila">
         <xsl:param name="nombre"/>
         <tr>
-            <th scope="row"><xsl:value-of select="$nombre"/></th><td><xsl:value-of select="@tickets"/></td>
+            <th scope="row"><xsl:choose>
+                <xsl:when test="detalle-dia"><button class="btn btn-link btn-sm px-0" type="button" data-portal-day="{@nombre}"
+                    aria-expanded="{boolean(detalle-dia/@abierto)}" onclick="this.dispatch('portal:dia')"><xsl:value-of select="$nombre"/></button></xsl:when>
+                <xsl:otherwise><xsl:value-of select="$nombre"/></xsl:otherwise>
+            </xsl:choose></th><td><xsl:value-of select="@tickets"/></td>
             <td><xsl:value-of select="format-number(@efectivo, '$#,##0.00')"/></td>
             <td><xsl:value-of select="format-number(@debito, '$#,##0.00')"/></td>
             <td><xsl:value-of select="format-number(@credito, '$#,##0.00')"/></td>
@@ -75,6 +106,20 @@
             <td><xsl:value-of select="format-number(@otros, '$#,##0.00')"/></td>
             <td><xsl:value-of select="format-number(@total, '$#,##0.00')"/></td>
         </tr>
+    </xsl:template>
+
+    <xsl:template match="detalle-dia" mode="tickets-dia">
+        <xsl:variable name="pagina" select="pagina[@indice=current()/@pagina]"/>
+        <tr><td colspan="8"><section aria-label="Tickets del {@fecha}">
+            <h3 class="h6">Tickets del <xsl:value-of select="@fecha"/></h3>
+            <xsl:choose>
+                <xsl:when test="$pagina/@consultando"><xsl:call-template name="portal-continuation-loading"><xsl:with-param name="label" select="'Consultando tickets…'"/></xsl:call-template></xsl:when>
+                <xsl:when test="$pagina/@error"><p role="alert"><xsl:value-of select="$pagina/@error"/></p>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-portal-day="{@fecha}" data-portal-page="{@pagina}"
+                        onclick="this.dispatch('portal:dia')">Reintentar</button></xsl:when>
+                <xsl:otherwise><xsl:apply-templates select="$pagina/model"/></xsl:otherwise>
+            </xsl:choose>
+        </section></td></tr>
     </xsl:template>
 
     <xsl:template match="model">
@@ -87,13 +132,23 @@
                         <tbody><xsl:apply-templates select="row"/></tbody>
                     </table>
                 </div>
-                <nav class="d-flex gap-2 align-items-center" aria-label="Páginas de facturas">
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-portal-page="{@meta:pageIndex - 1}" onclick="this.dispatch('portal:pagina')">
+                <nav class="d-flex gap-2 align-items-center" aria-label="Páginas de tickets">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-portal-page="{@meta:pageIndex - 1}">
+                        <xsl:choose>
+                            <xsl:when test="../../self::detalle-dia"><xsl:attribute name="data-portal-day"><xsl:value-of select="../../@fecha"/></xsl:attribute>
+                                <xsl:attribute name="onclick">this.dispatch('portal:dia')</xsl:attribute></xsl:when>
+                            <xsl:otherwise><xsl:attribute name="onclick">this.dispatch('portal:pagina')</xsl:attribute></xsl:otherwise>
+                        </xsl:choose>
                         <xsl:if test="@meta:pageIndex &lt;= 1"><xsl:attribute name="disabled">disabled</xsl:attribute></xsl:if>
                         Anterior
                     </button>
                     <span>Página <xsl:value-of select="@meta:pageIndex"/> de <xsl:value-of select="$pages"/></span>
-                    <button class="btn btn-outline-secondary btn-sm" type="button" data-portal-page="{@meta:pageIndex + 1}" onclick="this.dispatch('portal:pagina')">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-portal-page="{@meta:pageIndex + 1}">
+                        <xsl:choose>
+                            <xsl:when test="../../self::detalle-dia"><xsl:attribute name="data-portal-day"><xsl:value-of select="../../@fecha"/></xsl:attribute>
+                                <xsl:attribute name="onclick">this.dispatch('portal:dia')</xsl:attribute></xsl:when>
+                            <xsl:otherwise><xsl:attribute name="onclick">this.dispatch('portal:pagina')</xsl:attribute></xsl:otherwise>
+                        </xsl:choose>
                         <xsl:if test="@meta:pageIndex &gt;= $pages"><xsl:attribute name="disabled">disabled</xsl:attribute></xsl:if>
                         Siguiente
                     </button>

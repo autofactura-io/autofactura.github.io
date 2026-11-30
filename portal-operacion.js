@@ -1,6 +1,5 @@
 (() => {
     const pageSize = 50;
-
     const historicalSalesAccess = 'historica_ventas';
     const historicalSalesRoute = '#ventas';
 
@@ -40,11 +39,24 @@
     window.addEventListener('logout', clearHistoricalSalesProfile);
     window.addEventListener('hashchange', openHistoricalSales);
     const metadata = 'http://panax.io/metadata';
-    const filterNamespace = 'http://autofactura.io/filters';
     const fields = ['tenant', 'sucursal', 'desde', 'hasta', 'estado', 'agrupacion', 'informe', 'borrados'];
     const routes = { ventas: '#ventas', facturas: '#consulta_facturas' };
     const pending = new WeakSet();
+    const salesRequests = new WeakMap();
     const reportRequests = new WeakSet();
+    const monthToasts = new WeakMap();
+    const monthlyReports = new WeakMap();
+    const monthKey = (profile, filters) => JSON.stringify([profile, ...fields.map(name => filters[name] ?? '')]);
+
+    xo.listener.on('beforeFetch', ({ request, target }) => {
+        const toast = monthToasts.get(target);
+        if (!toast) return;
+        request.trackers.add(toast);
+        const detach = () => request.trackers.delete(toast);
+        void request.fetching?.then(detach, detach);
+    });
+
+    const salesProfile = () => (isHistoricalSalesOnly() ? 'historica:' : 'general:') + String(xo.session.user_login ?? '').trim().toLowerCase();
 
     function storeFor(root) {
         const route = root?.localName === 'reporte' && routes[root.getAttribute('modulo')];
@@ -58,12 +70,26 @@
             .map(name => [name, node.getAttribute(name).trim()]));
     }
 
-    async function request(from, filters, page) {
+    function monthRange(month) {
+        if (!month) {
+            const parts = new Intl.DateTimeFormat('en', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
+            month = parts.find(part => part.type === 'year').value + '-' + parts.find(part => part.type === 'month').value;
+        }
+        if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Mes de ventas inválido.');
+        const [year, number] = month.split('-').map(Number);
+        return { desde: month + '-01', hasta: month + '-' + new Date(Date.UTC(year, number, 0)).getUTCDate() };
+    }
+
+    function queryXml(filters) {
         const query = xo.xml.createDocument('<query/>').documentElement;
         for (const [key, value] of Object.entries(filters)) {
             if (value) query.setAttribute(key, value);
         }
-        const params = new URLSearchParams({ FROM: from, '@xml': new XMLSerializer().serializeToString(query) });
+        return new XMLSerializer().serializeToString(query);
+    }
+
+    async function request(from, filters, page, trackerOwner) {
+        const params = new URLSearchParams({ FROM: from, '@xml': queryXml(filters) });
         const headers = new Headers({ Accept: 'application/xml, text/xml' });
         if (page) {
             headers.set('X-Page-Size', pageSize);
@@ -71,47 +97,103 @@
         }
         const context = xo.xml.createDocument('<model/>');
         reportRequests.add(context);
-        return (await xo.server.request.call(context, params, headers, { cache: 'no-store' }))?.documentElement;
+        const toast = trackerOwner && autofactura.createRequestToast('Cargando mes…');
+        if (toast) {
+            trackerOwner.toast = toast;
+            monthToasts.set(context, toast);
+        }
+        try {
+            return (await xo.server.request.call(context, params, headers, { cache: 'no-store' }))?.documentElement;
+        } finally {
+            if (toast) {
+                monthToasts.delete(context);
+                toast.remove();
+            }
+        }
     }
 
-    async function search(store, page, filters) {
-        if (pending.has(store) || xo.stores.active !== store) return;
+    function applyReport(root, report, filters, draftDates) {
+        const draft = root.querySelector('filtros');
+        root.querySelector('model, ventas, ventas-historica')?.remove();
+        root.appendChild(report);
+        for (const name of fields) root.setAttribute(name, filters[name] ?? '');
+        for (const date of ['desde', 'hasta']) {
+            const effective = report.getAttribute(date);
+            if (!effective) continue;
+            root.setAttribute(date, effective);
+            if (draft.getAttribute(date) === draftDates[date]) draft.setAttribute(date, effective);
+        }
+        root.removeAttribute('error');
+    }
+
+    async function search(store, page, filters, changeMonth = false) {
+        if (xo.stores.active !== store) return;
         const model = store.document;
         const root = model.documentElement;
         const draft = root.querySelector('filtros');
         const isVentas = root.getAttribute('modulo') === 'ventas';
         const historicalSalesOnly = isHistoricalSalesOnly();
+        if (!isVentas && (historicalSalesOnly || pending.has(store))) return;
         if (historicalSalesOnly) {
-            if (!isVentas) return;
-            const informe = filters.informe === 'conciliacion' ? 'conciliacion' : 'diario';
-            filters = { ...filters, tenant: 'historica', informe };
+            filters = { ...filters, tenant: 'historica', informe: filters.informe === 'conciliacion' ? 'conciliacion' : 'diario' };
         }
+        if (isVentas) filters = { ...filters, ...monthRange((filters.desde || filters.hasta || '').slice(0, 7)) };
         if (filters.desde && filters.hasta && filters.desde > filters.hasta) {
             root.setAttribute('error', 'La fecha inicial debe ser anterior o igual a la final.');
+            return store.render();
+        }
+        const profile = salesProfile();
+        const key = monthKey(profile, filters);
+        if (isVentas && pending.has(store) && salesRequests.get(store)?.key === key) return;
+        const searchToken = { key };
+        if (isVentas) {
+            salesRequests.get(store)?.toast?.remove();
+            salesRequests.set(store, searchToken);
+        }
+        const current = () => store.document === model && salesProfile() === profile &&
+            (!isVentas || salesRequests.get(store) === searchToken);
+        const draftDates = { desde: draft.getAttribute('desde'), hasta: draft.getAttribute('hasta') };
+        const cached = changeMonth && monthlyReports.get(model)?.get(key);
+        if (cached) {
+            pending.delete(store);
+            root.removeAttribute('consultando');
+            root.removeAttribute('mes-cargando');
+            applyReport(root, cached.cloneNode(true), filters, draftDates);
             return store.render();
         }
         pending.add(store);
         root.setAttribute('consultando', 'true');
         let queryingSales = false;
         try {
-            if (historicalSalesOnly) {
-                for (const name of ['tenant', 'informe']) {
-                    if (draft.getAttribute(name) !== filters[name]) draft.setAttribute(name, filters[name]);
-                }
+            if (changeMonth) {
+                root.setAttribute('mes-cargando', filters.desde.slice(0, 7));
+                await store.render();
+                if (!current()) return;
+            } else {
+                root.removeAttribute('mes-cargando');
             }
-            if (!root.querySelector('catalogo')) {
+            const mode = profile;
+            if (root.getAttribute('catalogo-modo') !== mode || !root.querySelector('catalogo')) {
                 const endpoint = historicalSalesOnly ? 'autofactura.portalVentasHistoricaCatalogo' : 'autofactura.portalTickets';
                 const catalog = await request(endpoint, { catalogo: 'filtros' }, historicalSalesOnly ? undefined : 1);
+                if (!current()) return;
                 if (catalog?.localName !== 'catalogo') throw new Error('Catálogo no disponible.');
+                root.querySelector('catalogo')?.remove();
                 root.appendChild(model.importNode(catalog, true));
+                root.setAttribute('catalogo-modo', mode);
                 if (isVentas && !filters.tenant && catalog.querySelector('cliente[id="historica"]')) {
                     filters = { ...filters, tenant: 'historica' };
                     if (!draft.getAttribute('tenant')) draft.setAttribute('tenant', 'historica');
                 }
             }
+            if (historicalSalesOnly) {
+                draft.setAttribute('tenant', filters.tenant);
+                draft.setAttribute('informe', filters.informe);
+            }
             const historicalSales = isVentas && filters.tenant === 'historica' && filters.informe !== 'resumen';
             const query = { ...filters };
-            if (!filters.desde && !filters.hasta) query.periodo = 'actual';
+            if (isVentas) query.periodo = 'mes';
+            else if (!filters.desde && !filters.hasta) query.periodo = 'actual';
             if (!isVentas) query.order_by = '[@tkt]';
             queryingSales = isVentas;
             if (!historicalSales) {
@@ -120,34 +202,42 @@
             }
             const endpoint = historicalSales ? 'autofactura.portalVentasHistorica'
                 : isVentas ? 'autofactura.portalVentas' : 'autofactura.portalTickets';
-            const result = await request(endpoint, query, !isVentas || historicalSales ? page : undefined);
+            const result = await request(endpoint, query, !isVentas || historicalSales ? page : undefined, changeMonth ? searchToken : undefined);
             const resultTag = historicalSales ? 'ventas-historica' : isVentas ? 'ventas' : 'model';
             if (result?.localName !== resultTag || (!isVentas && Number(result.getAttributeNS(metadata, 'pageIndex')) !== page)) {
                 throw new Error('La respuesta de la consulta no coincide.');
             }
-            root.querySelector('detalle-dia')?.remove();
-            root.querySelector('model, ventas, ventas-historica')?.remove();
-            root.appendChild(model.importNode(result, true));
-            const open = result.getAttributeNS(filterNamespace, 'open');
-            if (open === null) root.removeAttributeNS(filterNamespace, 'open');
-            else root.setAttributeNS(filterNamespace, 'autofactura-filters:open', open);
-            for (const name of fields) root.setAttribute(name, filters[name] ?? '');
-            for (const date of ['desde', 'hasta']) {
-                const effective = result.getAttribute(date);
-                if (!effective) continue;
-                root.setAttribute(date, effective);
-                if (draft.getAttribute(date) === filters[date]) draft.setAttribute(date, effective);
+            if (!current()) return;
+            if (isVentas && (result.getAttribute('desde') !== filters.desde || result.getAttribute('hasta') !== filters.hasta)) {
+                throw new Error('El periodo de ventas recibido no coincide con el mes solicitado.');
             }
-            root.removeAttribute('error');
+            const report = model.importNode(result, true);
+            if (isVentas) {
+                report.removeAttributeNS('http://autofactura.io/filters', 'open');
+                prepareSalesDays(report, filters, historicalSales);
+            }
+            if (historicalSales) {
+                if (!monthlyReports.has(model)) monthlyReports.set(model, new Map());
+                const cache = monthlyReports.get(model);
+                const reportKey = monthKey(profile, filters);
+                cache.delete(reportKey);
+                cache.set(reportKey, report.cloneNode(true));
+                if (cache.size > 24) cache.delete(cache.keys().next().value);
+            }
+            applyReport(root, report, filters, draftDates);
         } catch (error) {
+            if (!current()) return;
             const salesUnavailable = queryingSales && Number(error?.status) === 404;
             const message = isVentas ? 'No se pudieron consultar las ventas. Vuelve a intentarlo.' : 'No se pudieron consultar los tickets. Vuelve a intentarlo.';
             root.setAttribute('error', salesUnavailable ? 'La consulta de ventas todavía no está disponible en el servidor.' : message);
             console.error('Autofactura:', error?.message || error?.status);
         } finally {
-            pending.delete(store);
-            root.removeAttribute('consultando');
-            if (xo.stores.active === store && store.document === model) await store.render();
+            if (!isVentas || salesRequests.get(store) === searchToken) {
+                pending.delete(store);
+                root.removeAttribute('consultando');
+                root.removeAttribute('mes-cargando');
+                if (xo.stores.active === store && store.document === model) await store.render();
+            }
         }
     }
 
@@ -156,9 +246,24 @@
         const root = store?.document?.documentElement;
         const draft = root?.localName === 'reporte' && root.querySelector('filtros');
         const user = String(xo.session.user_login ?? '').trim().toLowerCase();
-        if (!draft || !user || user === 'mayorga' || root.hasAttribute('error') || root.querySelector('model, ventas, ventas-historica')) return;
+        if (!draft || !user || (isHistoricalSalesOnly() && root.getAttribute('modulo') !== 'ventas') || pending.has(store) || user === 'mayorga' || root.hasAttribute('error') || root.querySelector('model, ventas, ventas-historica')) return;
         void search(store, 1, readFilters(draft));
     }
+
+    // A report already mounted by a different access profile must be reloaded.
+    xo.listener.on('beforeRender::#ventas', function ({ document }) {
+        const root = document?.documentElement;
+        if (root?.localName !== 'reporte') return;
+        const profile = salesProfile();
+        if (root.getAttribute('perfil-ventas') !== profile) {
+            root.setAttribute('perfil-ventas', profile);
+            monthlyReports.delete(document);
+            root.removeAttribute('mes-cargando');
+            root.querySelector('catalogo')?.remove();
+            root.querySelector('model, ventas, ventas-historica')?.remove();
+            root.removeAttribute('error');
+        }
+    });
 
     // A cached report template may still request initialization explicitly.
     autofactura.operacion = { mount: loadReport };
@@ -169,15 +274,22 @@
         document.getElementById(`portal-${root.getAttribute('modulo')}-filters`)?.requestFiltersOpen(true);
     });
     xo.listener.on('portal:consultar', function ({ target }) {
-        const store = xo.stores.active;
-        const root = store?.document?.documentElement;
+        const draft = target.scope;
+        const store = draft?.localName === 'filtros' && storeFor(draft.parentNode);
+        if (store) return search(store, 1, readFilters(draft));
+    });
+    xo.listener.on('portal:actualizarVentas', async function ({ target }) {
+        if (!target?.matches?.('px-refresh#ventas-refresh')) return;
+        const root = xo.stores.active?.document?.documentElement;
+        const store = storeFor(root);
         const draft = root?.querySelector('filtros');
-        if (!draft || storeFor(root) !== store || !target?.matches('#portal-operacion-filtros') || pending.has(store)) return;
-        const submitted = new FormData(target);
-        for (const name of fields) {
-            if (submitted.has(name)) draft.setAttribute(name, String(submitted.get(name)).trim());
+        if (!store || root.getAttribute('modulo') !== 'ventas' || !draft || pending.has(store)) return;
+        target.setAttribute('aria-busy', 'true');
+        try {
+            await search(store, 1, readFilters(draft));
+        } finally {
+            target.removeAttribute('aria-busy');
         }
-        return search(store, 1, readFilters(draft));
     });
     xo.listener.on('portal:pagina', function ({ target }) {
         const root = target.closest('#portal-operacion')?.scope;
@@ -194,7 +306,7 @@
         const store = xo.stores.active;
         const root = store?.document?.documentElement;
         if (!target?.matches('#shell button[data-portal-report]') || storeFor(root) !== store ||
-            pending.has(store) || root?.getAttribute('modulo') !== 'ventas' ||
+            root?.getAttribute('modulo') !== 'ventas' ||
             !root.querySelector('catalogo > cliente[id="historica"]')) return;
         const informe = target.dataset.portalReport;
         if (![...root.querySelectorAll('formatos > formato')].some(format => format.getAttribute('id') === informe)) return;
@@ -212,7 +324,7 @@
     xo.listener.on('portal:mes', function ({ target }) {
         const root = target.closest('.historica-meses')?.scope;
         const store = historicalStore(root);
-        if (!store || pending.has(store)) return;
+        if (!store) return;
         const month = [...root.querySelectorAll('periodos > mes')]
             .find(item => item.getAttribute('id') === target.dataset.portalMonth);
         if (!month) return;
@@ -221,54 +333,110 @@
         const draft = root.querySelector('filtros');
         draft.setAttribute('desde', desde);
         draft.setAttribute('hasta', hasta);
-        return search(store, 1, { ...readFilters(root), desde, hasta });
+        return search(store, 1, { ...readFilters(root), desde, hasta }, true);
     });
+
+    xo.listener.on('portal:cambiarMes', function ({ target }) {
+        const draft = target.closest('#portal-operacion-filtros')?.scope;
+        if (!target.value || draft?.parentNode?.getAttribute('modulo') !== 'ventas') return;
+        for (const [name, value] of Object.entries(monthRange(target.value))) draft.setAttribute(name, value);
+    });
+
+    function dayPage(detail, page) {
+        const model = detail.ownerDocument;
+        const slot = model.createElement('pagina');
+        slot.setAttribute('indice', page);
+        const url = detail.getAttribute('fuente');
+        const args = new URLSearchParams(url.slice(url.indexOf('?') + 1));
+        args.set('^X-Page-Index', page);
+        // Literal double hyphens cannot be serialized inside an XML comment.
+        slot.appendChild(model.createComment(url.split('?')[0] + '?' + args.toString().replace(/-/g, '%2D')));
+        detail.appendChild(slot);
+        return slot;
+    }
+
+    function prepareSalesDays(report, filters, historical) {
+        // Older servers may include the first ticket page with the monthly totals.
+        if (historical) report.querySelector(':scope > detalle')?.remove();
+        else if (filters.agrupacion !== 'dia') return;
+        for (const day of report.querySelectorAll(historical ? ':scope > dia' : ':scope > grupo')) {
+            if (day.getAttribute('tieneDetalle') === '0') continue;
+            const date = day.getAttribute(historical ? 'fecha' : 'nombre');
+            if (!date || date < filters.desde || date > filters.hasta) continue;
+            const query = historical
+                ? { tenant: filters.tenant, sucursal: filters.sucursal, informe: filters.informe, borrados: filters.borrados }
+                : { tenant: filters.tenant, sucursal: filters.sucursal, order_by: '[@tkt]' };
+            const args = new URLSearchParams({ '@xml': queryXml({ ...query, desde: date, hasta: date }), '^X-Page-Size': pageSize });
+            const detail = report.ownerDocument.createElement('detalle-dia');
+            detail.setAttribute('fecha', date);
+            detail.setAttribute('fuente', (historical ? '#ventas-dia-historica?' : '#ventas-dia-tickets?') + args);
+            day.appendChild(detail);
+            dayPage(detail, 1);
+        }
+    }
 
     xo.listener.on('portal:dia', async function ({ target }) {
         const root = target.closest('#portal-operacion')?.scope;
-        const store = historicalStore(root);
-        const date = target.dataset.portalDay;
-        const page = Number(target.dataset.portalPage || 1);
-        if (!store || pending.has(store) || !Number.isInteger(page) || page < 1) return;
-        const day = [...root.querySelectorAll('ventas-historica > dia')].find(item => item.getAttribute('fecha') === date);
-        if (!day || day.getAttribute('tieneDetalle') === '0') return;
-        const previous = root.querySelector('detalle-dia');
-        const sameDay = previous?.getAttribute('fecha') === date;
-        if (sameDay && !target.dataset.portalPage) {
-            previous.remove();
+        const store = storeFor(root);
+        if (!store || store !== xo.stores.active || pending.has(store)) return;
+        const detail = [...root.querySelectorAll('dia > detalle-dia, grupo > detalle-dia')]
+            .find(item => item.getAttribute('fecha') === target.dataset.portalDay);
+        if (!detail) return;
+        if (detail.hasAttribute('abierto') && !target.dataset.portalPage) {
+            detail.removeAttribute('abierto');
             return store.render();
         }
-        if (sameDay && previous.hasAttribute('consultando')) return;
-        previous?.remove();
-
-        const model = store.document;
-        const detail = model.createElement('detalle-dia');
-        detail.setAttribute('fecha', date);
+        const date = detail.getAttribute('fecha');
+        const page = Number(target.dataset.portalPage || detail.getAttribute('pagina') || 1);
+        if (!Number.isInteger(page) || page < 1 || page > Number(detail.getAttribute('paginas') || 1)) return;
+        detail.setAttribute('abierto', 'true');
         detail.setAttribute('pagina', page);
-        detail.setAttribute('consultando', 'true');
-        root.appendChild(detail);
-        const current = () => store.document === model && detail.parentNode === root;
-        await store.render();
-        if (!current()) return;
+        const slot = [...detail.children].find(child => Number(child.getAttribute('indice')) === page) || dayPage(detail, page);
+        const marker = [...slot.childNodes].find(node => node.nodeType === Node.COMMENT_NODE);
+        if (!marker || slot.hasAttribute('consultando')) return store.render();
+        const model = store.document;
+        const searchToken = salesRequests.get(store);
+        const current = () => store.document === model && root.contains(detail) && salesRequests.get(store) === searchToken;
+        slot.removeAttribute('error');
+        slot.setAttribute('consultando', 'true');
+        let toast;
         try {
-            const result = await request('autofactura.portalVentasHistorica', {
-                ...readFilters(root),
-                desde: date,
-                hasta: date
-            }, page);
-            if (result?.localName !== 'ventas-historica' ||
-                result.getAttribute('desde') !== date || result.getAttribute('hasta') !== date) {
-                throw new Error('La respuesta del detalle no coincide con el día solicitado.');
-            }
-            if (current()) detail.appendChild(model.importNode(result, true));
+            await store.render();
+            if (!current() || xo.stores.active !== store) return;
+            toast = autofactura.createRequestToast('Consultando día…');
+            const tracker = [...document.querySelectorAll('.portal-continuation-loading')]
+                .find(element => element.dataset.portalDay === date);
+            await xo.loadContinuation(marker, xml => {
+                const result = xml.documentElement;
+                const historical = detail.parentNode.localName === 'dia';
+                const dayDetail = historical ? result.querySelector(':scope > detalle') : result;
+                const pageNumber = historical ? dayDetail?.getAttribute('pagina') : result.getAttributeNS(metadata, 'pageIndex');
+                if (!current() || result.localName !== (historical ? 'ventas-historica' : 'model') ||
+                    result.getAttribute('desde') !== date || result.getAttribute('hasta') !== date || Number(pageNumber) !== page) {
+                    throw new Error('La respuesta del detalle no coincide con el día o la página solicitados.');
+                }
+                const pages = historical ? Number(dayDetail.getAttribute('paginas')) :
+                    Math.ceil(Number(result.getAttributeNS(metadata, 'totalCount')) / Number(result.getAttributeNS(metadata, 'pageSize')));
+                if (!Number.isSafeInteger(pages) || pages < 0) throw new Error('Paginación inválida.');
+                detail.setAttribute('paginas', Math.max(1, pages));
+                const projection = model.createElement('pagina');
+                projection.setAttribute('indice', page);
+                const payload = model.importNode(dayDetail, true);
+                if (historical) {
+                    payload.setAttribute('mostrarBorrados', result.getAttribute('mostrarBorrados') || '');
+                    const compare = result.querySelector(':scope > corte[comparado="1"]');
+                    payload.setAttribute('comparado', compare ? '1' : '0');
+                }
+                projection.appendChild(payload);
+                return projection;
+            }, { merge: true, trackers: [tracker, toast].filter(Boolean) });
         } catch (error) {
-            if (current()) detail.setAttribute('error', 'No se pudo consultar el detalle de este día.');
+            if (current()) slot.setAttribute('error', 'No se pudo consultar el detalle de este día.');
             console.error('Autofactura:', error?.message || error?.status);
         } finally {
-            if (current()) {
-                detail.removeAttribute('consultando');
-                if (xo.stores.active === store) await store.render();
-            }
+            toast?.remove();
+            slot.removeAttribute('consultando');
+            if (current() && xo.stores.active === store) await store.render();
         }
     });
 
@@ -280,7 +448,7 @@
         if (this.localName === 'tenant') draft.setAttribute('sucursal', '');
         else if (this.localName !== 'informe') return;
         const form = document.getElementById('portal-operacion-filtros');
-        if (xo.stores.active === store && form?.scope === draft) void store.render();
+        if (xo.stores.active === store && form?.scope === draft) void form.closest('.portal-filter-section')?.render();
     });
     xo.listener.on('failure', function ({ request, response, statusCodes }) {
         if (response?.status === 404 && reportRequests.has(request?.target)) statusCodes.ignored.push(404);

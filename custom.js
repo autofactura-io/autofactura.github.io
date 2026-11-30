@@ -1,4 +1,23 @@
 ﻿const autofactura = {};
+
+autofactura.createRequestToast = function (message) {
+    let container = document.getElementById('autofactura-request-toasts');
+    if (!container) {
+        container = document.createElement('div');
+        container.id = 'autofactura-request-toasts';
+        container.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(container);
+    }
+    const toast = document.createElement('div');
+    toast.className = 'toast show';
+    toast.setAttribute('role', 'status');
+    const body = document.createElement('div');
+    body.className = 'toast-body';
+    body.textContent = message;
+    toast.append(body);
+    container.append(toast);
+    return toast;
+};
 async function updateTunnel() {
 	 try {
 			let gist = xover.manifest.session.gist;

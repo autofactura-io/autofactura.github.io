@@ -46,14 +46,30 @@
                 .historica-table .rasurado { background: var(--historica-rasurado); }
                 .historica-table .historica-con-deposito > * { background: var(--historica-deposito); }
                 .historica-table .historica-dia {
-                    display: inline-flex; align-items: center; justify-content: space-between; gap: .25rem;
-                    min-inline-size: 2.35rem; min-block-size: 1.35rem; padding: 0 .3rem;
+                    display: inline-grid; place-items: center;
+                    inline-size: 1.35rem; block-size: 1.35rem; padding: 0;
                     border: 1px solid #8299af; border-radius: .25rem; color: #173b5c;
                     background: #f7faff; font: inherit; font-weight: 650; vertical-align: middle; cursor: pointer;
                 }
                 .historica-table .historica-dia:hover { background: #e9f2fc; }
                 .historica-table .historica-dia:focus-visible { outline: 2px solid #17599a; outline-offset: 1px; }
                 .historica-table .historica-dia[aria-expanded="true"] { background: #dbeafa; border-color: #527da3; }
+                .historica-dia-celda {
+                    display: grid; grid-template-columns: 2ch 1.35rem 1.35rem;
+                    justify-content: end; align-items: center; gap: .3rem;
+                    font-variant-numeric: tabular-nums;
+                }
+                .historica-cotejo {
+                    display: inline-grid; place-items: center; box-sizing: border-box;
+                    inline-size: 1.35rem; block-size: 1.35rem;
+                    border: 1px solid transparent; border-radius: .25rem;
+                    background: #f2f4f6; color: #444f5b;
+                }
+                .historica-cotejo svg { inline-size: .9rem; block-size: .9rem; }
+                .historica-cotejo-coincide { background: #e2f3e8; color: #185735; border-color: #9dcdaf; }
+                .historica-cotejo-difiere { background: #ffe6a3; color: #5a3900; border-color: #bd8a29; }
+                .historica-table tbody td.historica-importe-coincide { background: #e2f3e8; color: #185735; }
+                .historica-table tbody td.historica-importe-difiere { background: #ffe6a3; color: #5a3900; font-weight: 700; }
                 .historica-dia-icon { inline-size: .65rem; text-align: center; }
                 .historica-dia-icon::before { content: "+"; }
                 .historica-dia[aria-expanded="true"] .historica-dia-icon::before { content: "−"; }
@@ -109,7 +125,7 @@
                                             <xsl:with-param name="columnas" select="$formato/columna"/>
                                             <xsl:with-param name="fecha" select="@fecha"/>
                                             <xsl:with-param name="etiqueta" select="@fecha"/>
-                                            <xsl:with-param name="detalle" select="../../detalle-dia[@fecha=current()/@fecha]"/>
+                                            <xsl:with-param name="detalle" select="detalle-dia[@abierto]"/>
                                         </xsl:call-template>
                                     </xsl:for-each>
                                 </xsl:otherwise>
@@ -124,7 +140,7 @@
                         </tr></tfoot>
                     </table>
                 </div>
-                <p class="small text-muted mt-2 mb-2">El guion indica que falta un dato. Importe e IVA provienen del corte de Soft Restaurant.
+                <p class="small text-muted mt-2 mb-2">El guion indica que falta un dato. Importe e IVA provienen del corte de Soft Restaurant. Cotejo de importes al centavo contra Excel. En los importes cotejados se indica el valor de referencia y la diferencia.
                     <xsl:if test="@informe='conciliacion'">
                         <xsl:if test="dia[@previosFuente='reconstruido']"> Las cifras previas reconstruidas usan el corte y el rasurado registrado.</xsl:if>
                         <xsl:if test="@rasuradoVersion"> En Rasurado, * indica un importe diario registrado total o parcialmente sin detalle. Solo los días con cambios identificados abren el detalle.</xsl:if>
@@ -139,12 +155,6 @@
                         <xsl:if test="@previo"> · Previo <xsl:value-of select="@previo"/></xsl:if>
                         <xsl:if test="@comparado='0'"> · Sin respaldo previo comparable</xsl:if>
                     </li></xsl:for-each></ul>
-                </details>
-            </xsl:if>
-            <xsl:if test="detalle">
-                <details class="mb-2">
-                    <summary>Cambios de tickets del periodo</summary>
-                    <xsl:apply-templates select="detalle"/>
                 </details>
             </xsl:if>
             <xsl:if test="egresos/egreso">
@@ -176,7 +186,7 @@
             <xsl:with-param name="columnas" select="$columnas"/>
             <xsl:with-param name="fecha" select="$fecha"/>
             <xsl:with-param name="etiqueta" select="$dia"/>
-            <xsl:with-param name="detalle" select="$reporte/../detalle-dia[@fecha=$fecha]"/>
+            <xsl:with-param name="detalle" select="$reporte/dia[@fecha=$fecha]/detalle-dia[@abierto]"/>
         </xsl:call-template>
         <xsl:if test="$dia &lt; $ultimo">
             <xsl:call-template name="historica-dias-mes">
@@ -195,11 +205,13 @@
         <xsl:param name="fecha"/>
         <xsl:param name="etiqueta"/>
         <xsl:param name="detalle"/>
+        <xsl:variable name="pagina" select="$detalle/pagina[@indice=$detalle/@pagina]"/>
         <tr>
             <xsl:if test="normalize-space($datos/@depositoFecha) != ''"><xsl:attribute name="class">historica-con-deposito</xsl:attribute></xsl:if>
             <th scope="row" class="text-end">
-                <xsl:choose>
-                    <xsl:when test="$datos[@tieneDetalle='1' or not(@tieneDetalle)]">
+                <div class="historica-dia-celda">
+                    <span><xsl:value-of select="$etiqueta"/></span>
+                    <span><xsl:if test="$datos[@tieneDetalle='1' or not(@tieneDetalle)]">
                         <button type="button" class="historica-dia" data-portal-day="{$fecha}"
                             aria-label="Cambios de tickets del {$fecha}" title="Mostrar u ocultar cambios de tickets"
                             aria-expanded="{boolean($detalle)}" onclick="this.dispatch('portal:dia')">
@@ -207,11 +219,12 @@
                                 <xsl:attribute name="aria-controls">historica-detalle-<xsl:value-of select="$fecha"/></xsl:attribute>
                             </xsl:if>
                             <span class="historica-dia-icon" aria-hidden="true"></span>
-                            <span><xsl:value-of select="$etiqueta"/></span>
                         </button>
-                    </xsl:when>
-                    <xsl:otherwise><xsl:value-of select="$etiqueta"/></xsl:otherwise>
-                </xsl:choose>
+                    </xsl:if></span>
+                    <xsl:call-template name="historica-cotejo-dia">
+                        <xsl:with-param name="datos" select="$datos"/>
+                    </xsl:call-template>
+                </div>
             </th>
             <xsl:call-template name="historica-celdas">
                 <xsl:with-param name="datos" select="$datos"/>
@@ -223,14 +236,14 @@
                 <section class="historica-detalle-panel" aria-label="Cambios de tickets del {$fecha}">
                     <h5 class="h6 mb-2">Cambios de tickets del <xsl:value-of select="$fecha"/></h5>
                     <xsl:choose>
-                        <xsl:when test="$detalle/@consultando"><p class="mb-0" role="status">Consultando cambios…</p></xsl:when>
-                        <xsl:when test="$detalle/@error">
-                            <p class="mb-2" role="alert"><xsl:value-of select="$detalle/@error"/></p>
+                        <xsl:when test="$pagina/@consultando"><xsl:call-template name="portal-continuation-loading"><xsl:with-param name="label" select="'Consultando cambios…'"/><xsl:with-param name="date" select="$fecha"/></xsl:call-template></xsl:when>
+                        <xsl:when test="$pagina/@error">
+                            <p class="mb-2" role="alert"><xsl:value-of select="$pagina/@error"/></p>
                             <button type="button" class="btn btn-sm btn-outline-secondary" data-portal-day="{$fecha}"
                                 data-portal-page="{$detalle/@pagina}" onclick="this.dispatch('portal:dia')">Reintentar</button>
                         </xsl:when>
                         <xsl:otherwise>
-                            <xsl:apply-templates select="$detalle/ventas-historica/detalle">
+                            <xsl:apply-templates select="$pagina/detalle">
                                 <xsl:with-param name="fecha" select="$fecha"/>
                             </xsl:apply-templates>
                         </xsl:otherwise>
@@ -238,6 +251,84 @@
                 </section>
             </td></tr>
         </xsl:if>
+    </xsl:template>
+
+    <xsl:template name="historica-cotejo-dia">
+        <xsl:param name="datos"/>
+        <xsl:variable name="referencias" select="$datos/@efectivoExcel | $datos/@tarjetaExcel | $datos/@propinaExcel"/>
+        <xsl:variable name="estados">
+            <xsl:for-each select="$referencias">
+                <xsl:variable name="campo" select="substring-before(local-name(), 'Excel')"/>
+                <xsl:variable name="actual" select="number(../@*[local-name()=$campo])"/>
+                <xsl:if test="number(.)=number(.) and $actual=$actual"><xsl:choose>
+                    <xsl:when test="round(number(.) * 100) = round($actual * 100)">=</xsl:when>
+                    <xsl:otherwise>!</xsl:otherwise>
+                </xsl:choose></xsl:if>
+            </xsl:for-each>
+        </xsl:variable>
+        <xsl:choose>
+            <xsl:when test="contains($estados, '!')">
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'difiere'"/><xsl:with-param name="ayuda" select="'Hay importes distintos de Excel'"/></xsl:call-template>
+            </xsl:when>
+            <xsl:when test="string-length($estados)=3">
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'coincide'"/><xsl:with-param name="ayuda" select="'Efectivo después del rasurado, tarjeta y propina coinciden con Excel'"/></xsl:call-template>
+            </xsl:when>
+            <xsl:when test="$estados != ''">
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'parcial'"/><xsl:with-param name="ayuda" select="'Los importes que tienen referencia coinciden con Excel'"/></xsl:call-template>
+            </xsl:when>
+            <xsl:otherwise>
+                <xsl:call-template name="historica-cotejo-rasurado"><xsl:with-param name="datos" select="$datos"/></xsl:call-template>
+            </xsl:otherwise>
+        </xsl:choose>
+    </xsl:template>
+
+    <xsl:template name="historica-cotejo-rasurado">
+        <xsl:param name="datos"/>
+        <xsl:variable name="excel" select="number($datos/@rasuradoExcel)"/>
+        <xsl:variable name="respaldos" select="number($datos/@rasurado)"/>
+        <xsl:variable name="comparable" select="$datos/@rasuradoFuente='respaldos' and $excel=$excel and $respaldos=$respaldos"/>
+        <xsl:variable name="coincide" select="round($excel * 100) = round($respaldos * 100)"/>
+        <xsl:if test="$excel=$excel or $respaldos=$respaldos">
+            <xsl:variable name="ayuda">
+                    <xsl:choose>
+                        <xsl:when test="$comparable">
+                            <xsl:text>Rasurado en Excel </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
+                            <xsl:text> · Respaldos </xsl:text><xsl:value-of select="format-number($respaldos, '$#,##0.00;-$#,##0.00')"/>
+                            <xsl:text> · Diferencia (respaldos menos Excel) </xsl:text><xsl:value-of select="format-number($respaldos - $excel, '$#,##0.00;-$#,##0.00')"/>
+                        </xsl:when>
+                        <xsl:when test="not($excel=$excel)">Falta el importe de rasurado reportado en Excel.</xsl:when>
+                        <xsl:otherwise>Falta un importe de rasurado obtenido solo de respaldos.</xsl:otherwise>
+                    </xsl:choose>
+            </xsl:variable>
+            <xsl:variable name="estado"><xsl:choose>
+                <xsl:when test="not($comparable)">parcial</xsl:when>
+                <xsl:when test="$coincide">coincide</xsl:when>
+                <xsl:otherwise>difiere</xsl:otherwise>
+            </xsl:choose></xsl:variable>
+            <xsl:call-template name="historica-cotejo-icono">
+                <xsl:with-param name="estado" select="$estado"/>
+                <xsl:with-param name="ayuda" select="$ayuda"/>
+            </xsl:call-template>
+        </xsl:if>
+    </xsl:template>
+
+    <xsl:template name="historica-cotejo-icono">
+        <xsl:param name="estado"/>
+        <xsl:param name="ayuda"/>
+        <xsl:variable name="etiqueta"><xsl:choose>
+            <xsl:when test="$estado='coincide'">Coincide</xsl:when>
+            <xsl:when test="$estado='difiere'">Hay diferencias</xsl:when>
+            <xsl:otherwise>Cotejo incompleto</xsl:otherwise>
+        </xsl:choose></xsl:variable>
+        <span class="historica-cotejo historica-cotejo-{$estado}" title="{$etiqueta}. {$ayuda}">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="{$etiqueta}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <xsl:choose>
+                    <xsl:when test="$estado='coincide'"><path xmlns="http://www.w3.org/2000/svg" d="M3 8.5 6.5 12 13 4.5"/></xsl:when>
+                    <xsl:when test="$estado='difiere'"><path xmlns="http://www.w3.org/2000/svg" d="M8 3v6m0 3.5v.1"/></xsl:when>
+                    <xsl:otherwise><path xmlns="http://www.w3.org/2000/svg" d="M5.3 5.3a2.8 2.8 0 1 1 4.4 2.3C8.9 8.2 8 8.6 8 10m0 2.5v.1"/></xsl:otherwise>
+                </xsl:choose>
+            </svg>
+        </span>
     </xsl:template>
 
     <xsl:template name="historica-celdas">
@@ -250,9 +341,6 @@
                 <xsl:choose>
                     <xsl:when test="$campo='rasurado' and not($datos/../@rasuradoVersion)">
                         <xsl:value-of select="$datos/@diferencia"/>
-                    </xsl:when>
-                    <xsl:when test="$campo='facturacion' and $datos/@facturacion">
-                        <xsl:value-of select="$datos/@facturacion"/>
                     </xsl:when>
                     <xsl:when test="$campo='facturacion'">
                         <xsl:if test="$facturable and $datos/@ventaPrevia and $datos/@diferencia">
@@ -267,9 +355,9 @@
                 <xsl:otherwise><xsl:call-template name="historica-importe">
                     <xsl:with-param name="valor" select="$valor"/>
                     <xsl:with-param name="clase" select="@clase"/>
+                    <xsl:with-param name="referencia" select="$datos[self::dia]/@*[local-name()=concat($campo, 'Excel') and ($campo='efectivo' or $campo='tarjeta' or $campo='propina')]"/>
                     <xsl:with-param name="fuente" select="$datos/@rasuradoFuente[$campo='rasurado']"/>
                     <xsl:with-param name="reportado" select="$datos/@rasuradoExcel[$campo='rasurado']"/>
-                    <xsl:with-param name="desglosado" select="$datos/@rasuradoDesglosado[$campo='rasurado' and $datos/@estadoRasurado='diferencia']"/>
                 </xsl:call-template></xsl:otherwise>
             </xsl:choose>
         </xsl:for-each>
@@ -279,7 +367,7 @@
         <xsl:param name="fecha"/>
         <xsl:if test="@borrados &gt; 0">
             <p class="small text-muted mb-2">Tickets borrados identificados: <xsl:value-of select="@borrados"/>.
-                <xsl:if test="../@mostrarBorrados='0'"> El filtro los oculta de la tabla.</xsl:if>
+                <xsl:if test="(@mostrarBorrados | ../@mostrarBorrados)='0'"> El filtro los oculta de la tabla.</xsl:if>
             </p>
         </xsl:if>
         <xsl:choose>
@@ -317,8 +405,8 @@
             </xsl:when>
             <xsl:otherwise>
                 <p class="mb-0"><xsl:choose>
-                    <xsl:when test="../@mostrarBorrados='0' and @borrados &gt; 0">No hay otros cambios para mostrar.</xsl:when>
-                    <xsl:when test="not(../corte[@comparado='1'])">Falta un respaldo previo comparable para identificar cambios.</xsl:when>
+                    <xsl:when test="(@mostrarBorrados | ../@mostrarBorrados)='0' and @borrados &gt; 0">No hay otros cambios para mostrar.</xsl:when>
+                    <xsl:when test="not(@comparado='1' or ../corte[@comparado='1'])">Falta un respaldo previo comparable para identificar cambios.</xsl:when>
                     <xsl:otherwise>Los respaldos comparados no muestran tickets borrados, renumerados ni por conciliar.</xsl:otherwise>
                 </xsl:choose></p>
             </xsl:otherwise>
@@ -347,8 +435,24 @@
         <xsl:param name="clase"/>
         <xsl:param name="fuente"/>
         <xsl:param name="reportado"/>
-        <xsl:param name="desglosado"/>
-        <td class="text-end text-nowrap {$clase}">
+        <xsl:param name="referencia"/>
+        <xsl:variable name="actual" select="number($valor)"/>
+        <xsl:variable name="excel" select="number($referencia)"/>
+        <xsl:variable name="cotejado" select="$actual=$actual and $excel=$excel"/>
+        <xsl:variable name="coincide" select="round($actual * 100) = round($excel * 100)"/>
+        <td>
+            <xsl:attribute name="class">text-end text-nowrap <xsl:value-of select="$clase"/><xsl:if test="$cotejado"><xsl:choose>
+                <xsl:when test="$coincide"> historica-importe-coincide</xsl:when>
+                <xsl:otherwise> historica-importe-difiere</xsl:otherwise>
+            </xsl:choose></xsl:if></xsl:attribute>
+            <xsl:if test="$cotejado">
+                <xsl:attribute name="title">
+                    <xsl:choose><xsl:when test="$coincide">Coincide.</xsl:when><xsl:otherwise>No cuadra.</xsl:otherwise></xsl:choose>
+                    <xsl:text> Excel </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
+                    <xsl:text> · Actual </xsl:text><xsl:value-of select="format-number($actual, '$#,##0.00;-$#,##0.00')"/>
+                    <xsl:text> · Diferencia (actual menos Excel) </xsl:text><xsl:value-of select="format-number((round($actual * 100) - round($excel * 100)) div 100, '$#,##0.00;-$#,##0.00')"/>
+                </xsl:attribute>
+            </xsl:if>
             <xsl:if test="$fuente">
                 <xsl:attribute name="title">
                     <xsl:choose>
@@ -356,10 +460,6 @@
                         <xsl:when test="$fuente='mixto'">Rasurado de Excel y respaldos de distintas sucursales</xsl:when>
                         <xsl:otherwise>Rasurado por comparación de respaldos</xsl:otherwise>
                     </xsl:choose>
-                    <xsl:if test="$desglosado">
-                        <xsl:text>. Importe identificado por ticket </xsl:text>
-                        <xsl:value-of select="format-number($desglosado, '$#,##0.00;-$#,##0.00')"/>
-                    </xsl:if>
                     <xsl:if test="$fuente='respaldos' and $reportado and number($reportado) != number($valor)">
                         <xsl:text>. Importe en Excel </xsl:text>
                         <xsl:value-of select="format-number($reportado, '$#,##0.00;-$#,##0.00')"/>
@@ -370,9 +470,9 @@
                 <xsl:when test="normalize-space($valor) != ''"><xsl:value-of select="format-number($valor, '$#,##0.00;-$#,##0.00')"/></xsl:when>
                 <xsl:otherwise>—</xsl:otherwise>
             </xsl:choose>
-            <xsl:if test="$fuente='excel' or $fuente='mixto'">
+            <!--<xsl:if test="$fuente='excel' or $fuente='mixto'">
                 <sup aria-label="Importe reportado en Excel">*</sup>
-            </xsl:if>
+            </xsl:if>-->
         </td>
     </xsl:template>
 </xsl:stylesheet>

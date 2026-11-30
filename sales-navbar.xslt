@@ -20,7 +20,7 @@ exclude-result-prefixes="session portal"
 	<xsl:import href="common.xslt"/>
 	<xsl:import href="~/widgets/page_navbar.xslt"/>
 	<xsl:import href="widgets/combobox.xslt"/>
-	<xsl:import href="/reportes/portal_operacion_nav.xslt?v=20261126_7"/>
+	<xsl:import href="/reportes/portal_reportes_nav.xslt?v=20261130_1"/>
 
 	<xsl:param name="session:user_login"/>
 

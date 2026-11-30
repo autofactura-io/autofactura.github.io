@@ -1,6 +1,7 @@
 {
 	"site": {
-		"app": "Autofactura"
+		"app": "Autofactura",
+		"seedLoading": "loading.xslt?v=20261130_1"
 	},
 	"server": {
 		"request": "${xover.session.server}/request.asp",
@@ -23,7 +24,7 @@
 			}
 		},
 		"#": "#shell",
-		"#shell": "portal-shell.xml?v=20261126_7",
+		"#shell": "portal-shell.xml?v=20261130_1",
 		"#login": "login.xml",
 		"#loading": true,
 		"#settings": "settings.xml",
@@ -38,12 +39,12 @@
 		"#globalization": [ "assets/globalization/headerText.${xo.session.locale.split('-').shift()}.resx", "assets/globalization/headerText.resx" ],
 		"#sitemap": "autofactura-sitemap.xml?v=20261126_7",
 		"/widgets/page_navbar.xslt": "/page_navbar.xslt?v=20261127_4",
-		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261126_10",
+		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_1",
 		"/widgets/sitemap.xslt": "/sitemap.xslt",
 		"#factura_global": "factura_global.xml?v=20261126_7",
 		"#factura_cliente": "factura_cliente.xml?v=20261126_7",
-		"#consulta_facturas": "consulta_facturas.xml?v=20261126_7",
-		"#ventas": "ventas-mensuales.xml?v=20261127_9",
+		"#consulta_facturas": "consulta_facturas.xml?v=20261130_1",
+		"#ventas": "ventas-mensuales.xml?v=20261130_1",
 		"autofactura-filters": "autofactura/components/autofactura-filters.xhtml?v=20261127_8",
 		"#impuestos": "impuestos_scoped.html",
 		"#concentrador": "concentrador_scoped.html?v=20261126_7",
@@ -61,6 +62,8 @@
 				"@xml": "<query periodo=\"actual\" order_by=\"[@tkt]\" />"
 			}
 		},
+		"#ventas-dia-historica": { "server:request": {"FROM": "autofactura.portalVentasHistorica"} },
+		"#ventas-dia-tickets": { "server:request": {"FROM": "autofactura.portalTickets"} },
 		"#tax_rules": {
 			"server:request": {
 				"FROM": "autofactura.product_tax_rules",
@@ -79,7 +82,7 @@
 		}
 	},
 	"start": [
-		"loading.xslt",
+		"loading.xslt?v=20261130_1",
 		"px-combobox",
 		"px-daterange",
 		"px-printer",

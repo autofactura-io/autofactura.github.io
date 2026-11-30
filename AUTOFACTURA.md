@@ -9,8 +9,8 @@ the date range component comes from `widgets/daterange.xhtml`.
 
 | Dependency | Pinned revision |
 | --- | --- |
-| XOver | `19de670` |
-| Widgets | `6073228` |
+| XOver | `d908bd6` |
+| Widgets | `9470814` |
 
 The submodule revisions pin both dependencies in a Git checkout. Development
 IIS serves `/xover/` and `/widgets/` through virtual directories. Verify
@@ -50,3 +50,17 @@ Opened Factura Global with the pinned XOver and Widgets versions, confirmed
 that the shared menu opens and displays its entries, and opened and closed a
 ticket with the totals footer visible. Navigated to page 2 and back to page 1,
 checking that both pages reported the same server total.
+
+## Monthly sales and loading indicators
+
+Selecting an uncached month marks it as current and shows a table
+skeleton and the “Cargando mes…” toast. The spinner-free footer stays
+available. Selecting a month already loaded with the same report
+filters and access profile restores it from memory. The latest
+selection controls the screen if an earlier response arrives later.
+Use the filter form to query fresh data.
+
+Daily detail uses XOver XML continuations with an inline indicator and
+the “Consultando día…” toast. The document seed uses the stylesheet
+configured in `site.seedLoading`. The portal sets the `loading-icon`
+metadata to `/assets/logo.png`, which is centered in the loader.

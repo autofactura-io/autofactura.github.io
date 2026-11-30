@@ -89,6 +89,7 @@ xo.listener.on(`fetch::model[*[@xsi:type="dimension"]]`, function ({ document })
 //})
 
 xo.listener.on(['beforeFetch::?FROM=^PanaxBI.#server:request'], async function ({ request }) {
+    if (xo.manifest.site.seedLoading && request.target === xo.stores.seed?.document) return;
     let trackers = request.trackers;
     for (let tracker of trackers) {
         tracker.remove()
