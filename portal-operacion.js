@@ -70,16 +70,6 @@
             .map(name => [name, node.getAttribute(name).trim()]));
     }
 
-    function monthRange(month) {
-        if (!month) {
-            const parts = new Intl.DateTimeFormat('en', { timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
-            month = parts.find(part => part.type === 'year').value + '-' + parts.find(part => part.type === 'month').value;
-        }
-        if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(month)) throw new Error('Mes de ventas inválido.');
-        const [year, number] = month.split('-').map(Number);
-        return { desde: month + '-01', hasta: month + '-' + new Date(Date.UTC(year, number, 0)).getUTCDate() };
-    }
-
     function queryXml(filters) {
         const query = xo.xml.createDocument('<query/>').documentElement;
         for (const [key, value] of Object.entries(filters)) {
@@ -137,7 +127,6 @@
         if (historicalSalesOnly) {
             filters = { ...filters, tenant: 'historica', informe: filters.informe === 'conciliacion' ? 'conciliacion' : 'diario' };
         }
-        if (isVentas) filters = { ...filters, ...monthRange((filters.desde || filters.hasta || '').slice(0, 7)) };
         if (filters.desde && filters.hasta && filters.desde > filters.hasta) {
             root.setAttribute('error', 'La fecha inicial debe ser anterior o igual a la final.');
             return store.render();
@@ -208,11 +197,14 @@
                 throw new Error('La respuesta de la consulta no coincide.');
             }
             if (!current()) return;
-            if (isVentas && (result.getAttribute('desde') !== filters.desde || result.getAttribute('hasta') !== filters.hasta)) {
-                throw new Error('El periodo de ventas recibido no coincide con el mes solicitado.');
-            }
             const report = model.importNode(result, true);
             if (isVentas) {
+                const desde = report.getAttribute('desde');
+                const hasta = report.getAttribute('hasta');
+                if (!desde || !hasta || (filters.desde && filters.desde !== desde) || (filters.hasta && filters.hasta !== hasta)) {
+                    throw new Error('El periodo de ventas recibido no coincide con el mes solicitado.');
+                }
+                filters = { ...filters, desde, hasta };
                 report.removeAttributeNS('http://autofactura.io/filters', 'open');
                 prepareSalesDays(report, filters, historicalSales);
             }
@@ -338,8 +330,9 @@
 
     xo.listener.on('portal:cambiarMes', function ({ target }) {
         const draft = target.closest('#portal-operacion-filtros')?.scope;
-        if (!target.value || draft?.parentNode?.getAttribute('modulo') !== 'ventas') return;
-        for (const [name, value] of Object.entries(monthRange(target.value))) draft.setAttribute(name, value);
+        if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(target.value) || draft?.parentNode?.getAttribute('modulo') !== 'ventas') return;
+        draft.setAttribute('desde', target.value + '-01');
+        draft.setAttribute('hasta', '');
     });
 
     function dayPage(detail, page) {
