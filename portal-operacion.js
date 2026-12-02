@@ -336,32 +336,71 @@
 
         const format = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
         const list = dialog.querySelector('dl');
-        list.replaceChildren();
-        for (const { label, value } of amounts) {
-            const name = document.createElement('dt');
-            const amount = document.createElement('dd');
-            name.textContent = label;
-            amount.textContent = format.format(Number(value));
-            list.append(name, amount);
-        }
-
-        dialog.querySelector('[data-cotejo-dia]').textContent = sucursal + ' · ' + fecha;
         const error = dialog.querySelector('[role="alert"]');
         const form = dialog.querySelector('form');
-        const confirm = form.querySelector('button[type="submit"]');
+        const canConfirm = form.dataset.puedeCotejar === '1';
+        let remaining = amounts;
+        let saving = false;
+        let saved = false;
+
+        function showAmounts() {
+            list.replaceChildren();
+            for (const { field, label, value } of remaining) {
+                const row = document.createElement('div');
+                const name = document.createElement('dt');
+                const amount = document.createElement('dd');
+                name.textContent = label;
+                amount.className = 'd-flex flex-wrap align-items-center justify-content-between gap-2 mb-3';
+                const money = document.createElement('span');
+                money.textContent = format.format(Number(value));
+                amount.append(money);
+                if (canConfirm) {
+                    const button = document.createElement('button');
+                    button.type = 'submit';
+                    button.name = 'campo';
+                    button.value = field;
+                    button.className = 'btn btn-sm btn-outline-primary';
+                    button.textContent = 'Confirmar';
+                    button.setAttribute('aria-label', 'Confirmar ' + label);
+                    amount.append(button);
+                }
+                row.append(name, amount);
+                list.append(row);
+            }
+        }
+
+        showAmounts();
+        dialog.querySelector('[data-cotejo-dia]').textContent = sucursal + ' · ' + fecha;
         error.textContent = '';
+        dialog.oncancel = event => {
+            if (saving) event.preventDefault();
+        };
+        dialog.onclose = () => {
+            if (saved && store === xo.stores.active && report === root.querySelector('ventas-historica')) {
+                void search(store, 1, readFilters(root));
+            }
+        };
         form.onsubmit = async event => {
             event.preventDefault();
-            if (!confirm || confirm.disabled || store !== xo.stores.active ||
+            if (!canConfirm || saving || store !== xo.stores.active ||
                 report !== root.querySelector('ventas-historica')) return;
-            confirm.disabled = true;
+
+            const submitter = event.submitter;
+            const field = submitter?.name === 'campo' ? submitter.value : '';
+            const selected = field ? remaining.filter(item => item.field === field) : remaining;
+            if (!selected.length || (!field && submitter?.value !== 'todos')) return;
+
+            saving = true;
             error.textContent = '';
+            const buttons = [...form.querySelectorAll('button')];
+            buttons.forEach(button => { button.disabled = true; });
             try {
                 const query = xo.xml.createDocument('<query/>').documentElement;
                 query.setAttribute('fecha', fecha);
                 query.setAttribute('sucursal', sucursal);
                 query.setAttribute('informe', report.getAttribute('informe'));
-                for (const { field, value } of amounts) {
+                query.setAttribute('modo', field ? 'individual' : 'todos');
+                for (const { field, value } of selected) {
                     const item = query.ownerDocument.createElement('campo');
                     item.setAttribute('campo', field);
                     item.setAttribute('importe', value);
@@ -374,16 +413,21 @@
                     result.documentElement.getAttribute('sucursal') !== sucursal) {
                     throw new Error('El servidor no confirmó el cotejo.');
                 }
+                saved = true;
                 monthlyReports.delete(store.document);
-                dialog.close();
-                if (store === xo.stores.active && report === root.querySelector('ventas-historica')) {
-                    await search(store, 1, readFilters(root));
+                remaining = remaining.filter(item => !selected.includes(item));
+                if (remaining.length) {
+                    showAmounts();
+                    list.querySelector('button')?.focus();
+                } else {
+                    dialog.close();
                 }
             } catch (failure) {
                 error.textContent = 'No se pudo confirmar el cotejo. Actualiza el reporte y vuelve a intentarlo.';
                 console.error('Autofactura cotejo:', failure?.status || failure?.message);
             } finally {
-                confirm.disabled = false;
+                saving = false;
+                buttons.forEach(button => { button.disabled = false; });
             }
         };
         dialog.showModal();

@@ -148,13 +148,13 @@
                 <dialog class="historica-confirmar-cotejo rounded border p-4" aria-labelledby="historica-confirmar-titulo">
                     <h2 id="historica-confirmar-titulo" class="h5">Confirmar que los datos están correctos</h2>
                     <p data-cotejo-dia="" class="small text-muted"></p>
-                    <dl></dl>
-                    <form>
+                    <form data-puede-cotejar="{@puedeCotejar}">
+                        <dl class="mb-3"></dl>
                         <p role="alert" class="small text-danger"></p>
                         <div class="d-flex gap-2 justify-content-end">
                             <button type="button" class="btn btn-outline-secondary" onclick="this.closest('dialog').close()">Cerrar</button>
                             <xsl:if test="@puedeCotejar='1'">
-                                <button type="submit" class="btn btn-primary">Confirmar cotejo</button>
+                                <button type="submit" class="btn btn-primary" name="modo" value="todos">Confirmar todos</button>
                             </xsl:if>
                         </div>
                     </form>
