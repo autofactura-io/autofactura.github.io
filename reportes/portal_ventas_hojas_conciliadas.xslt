@@ -103,7 +103,7 @@
                         <thead><tr><th scope="col">DÍA</th>
                             <xsl:for-each select="$formato/columna">
                                 <th scope="col" class="text-end">
-                                    <xsl:if test="@campo='facturacion'"><xsl:attribute name="title">Venta previa menos el importe rasurado</xsl:attribute></xsl:if>
+                                    <xsl:if test="@campo='facturacion'"><xsl:attribute name="title">Estimación del reporte: venta previa menos diferencia de efectivo</xsl:attribute></xsl:if>
                                     <xsl:value-of select="@titulo"/>
                                 </th>
                             </xsl:for-each>
@@ -140,12 +140,25 @@
                         </tr></tfoot>
                     </table>
                 </div>
-                <p class="small text-muted mt-2 mb-2">El guion indica que falta un dato. Importe e IVA provienen del corte de Soft Restaurant. Cotejo de importes al centavo contra Excel. En los importes cotejados se indica el valor de referencia y la diferencia.
-                    <xsl:if test="@informe='conciliacion'">
-                        <xsl:if test="dia[@previosFuente='reconstruido']"> Las cifras previas reconstruidas usan el corte y el rasurado registrado.</xsl:if>
-                        <xsl:if test="@rasuradoVersion"> En Rasurado, * indica un importe diario registrado total o parcialmente sin detalle. Solo los días con cambios identificados abren el detalle.</xsl:if>
-                    </xsl:if>
+                <p class="small text-muted mt-2 mb-2">El guion indica que falta un dato. Importe e IVA provienen del corte de Soft Restaurant. Cotejo de importes al centavo con las referencias guardadas. En los importes cotejados se indica el valor de referencia y la diferencia.
+                    <xsl:if test="@informe='conciliacion'"> <xsl:if test="@rasuradoVersion"> En Rasurado, * indica un importe tomado del Excel total o parcialmente. Solo los días con cambios identificados abren el detalle.</xsl:if> Facturación SAT es el cálculo del Excel por día y su suma en el periodo.</xsl:if>
                 </p>
+            </xsl:if>
+            <xsl:if test="@sucursalCotejo or count(corte)=1">
+                <dialog class="historica-confirmar-cotejo rounded border p-4" aria-labelledby="historica-confirmar-titulo">
+                    <h2 id="historica-confirmar-titulo" class="h5">Confirmar que los datos están correctos</h2>
+                    <p data-cotejo-dia="" class="small text-muted"></p>
+                    <dl></dl>
+                    <form>
+                        <p role="alert" class="small text-danger"></p>
+                        <div class="d-flex gap-2 justify-content-end">
+                            <button type="button" class="btn btn-outline-secondary" onclick="this.closest('dialog').close()">Cerrar</button>
+                            <xsl:if test="@puedeCotejar='1'">
+                                <button type="submit" class="btn btn-primary">Confirmar cotejo</button>
+                            </xsl:if>
+                        </div>
+                    </form>
+                </dialog>
             </xsl:if>
             <xsl:if test="corte">
                 <details class="mb-2">
@@ -255,10 +268,17 @@
 
     <xsl:template name="historica-cotejo-dia">
         <xsl:param name="datos"/>
-        <xsl:variable name="referencias" select="$datos/@efectivoExcel | $datos/@tarjetaExcel | $datos/@propinaExcel"/>
+        <xsl:variable name="referencias" select="$datos/@efectivoReferencia | $datos/@efectivoExcel[not(../@efectivoReferencia)] | $datos/@tarjetaReferencia | $datos/@tarjetaExcel[not(../@tarjetaReferencia)] | $datos/@propinaReferencia | $datos/@propinaExcel[not(../@propinaReferencia)]"/>
+        <xsl:variable name="pendientes" select="$datos/@efectivo[not(../@efectivoReferencia or ../@efectivoExcel)] | $datos/@tarjeta[not(../@tarjetaReferencia or ../@tarjetaExcel)] | $datos/@propina[not(../@propinaReferencia or ../@propinaExcel)] | $datos/@rasurado[not(../@rasuradoReferencia or ../@rasuradoExcel) and ../@rasuradoFuente='respaldos']"/>
+        <xsl:variable name="abrirCotejo" select="($datos/../@sucursalCotejo or count($datos/../corte)=1) and $pendientes"/>
+        <xsl:if test="$abrirCotejo">
+            <button type="button" class="historica-cotejo historica-cotejo-parcial" data-cotejo-fecha="{$datos/@fecha}"
+                onclick="this.dispatch('portal:cotejarDia')" title="Ver importes pendientes de cotejo"
+                aria-label="Ver importes pendientes de cotejo del {$datos/@fecha}">?</button>
+        </xsl:if>
         <xsl:variable name="estados">
             <xsl:for-each select="$referencias">
-                <xsl:variable name="campo" select="substring-before(local-name(), 'Excel')"/>
+                <xsl:variable name="campo" select="substring-before(concat(substring-before(concat(local-name(), 'Referencia'), 'Referencia'), 'Excel'), 'Excel')"/>
                 <xsl:variable name="actual" select="number(../@*[local-name()=$campo])"/>
                 <xsl:if test="number(.)=number(.) and $actual=$actual"><xsl:choose>
                     <xsl:when test="round(number(.) * 100) = round($actual * 100)">=</xsl:when>
@@ -268,23 +288,23 @@
         </xsl:variable>
         <xsl:choose>
             <xsl:when test="contains($estados, '!')">
-                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'difiere'"/><xsl:with-param name="ayuda" select="'Hay importes distintos de Excel'"/></xsl:call-template>
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'difiere'"/><xsl:with-param name="ayuda" select="'Hay importes distintos de la referencia'"/></xsl:call-template>
             </xsl:when>
-            <xsl:when test="string-length($estados)=3">
-                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'coincide'"/><xsl:with-param name="ayuda" select="'Efectivo después del rasurado, tarjeta y propina coinciden con Excel'"/></xsl:call-template>
+            <xsl:when test="string-length($estados)=3 and not($abrirCotejo)">
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'coincide'"/><xsl:with-param name="ayuda" select="'Efectivo después del rasurado, tarjeta y propina coinciden con sus referencias'"/></xsl:call-template>
             </xsl:when>
-            <xsl:when test="$estados != ''">
-                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'parcial'"/><xsl:with-param name="ayuda" select="'Los importes que tienen referencia coinciden con Excel'"/></xsl:call-template>
+            <xsl:when test="$estados != '' and not($abrirCotejo)">
+                <xsl:call-template name="historica-cotejo-icono"><xsl:with-param name="estado" select="'parcial'"/><xsl:with-param name="ayuda" select="'Los importes que tienen referencia coinciden con sus referencias'"/></xsl:call-template>
             </xsl:when>
-            <xsl:otherwise>
+            <xsl:when test="not($abrirCotejo)">
                 <xsl:call-template name="historica-cotejo-rasurado"><xsl:with-param name="datos" select="$datos"/></xsl:call-template>
-            </xsl:otherwise>
+            </xsl:when>
         </xsl:choose>
     </xsl:template>
 
     <xsl:template name="historica-cotejo-rasurado">
         <xsl:param name="datos"/>
-        <xsl:variable name="excel" select="number($datos/@rasuradoExcel)"/>
+        <xsl:variable name="excel" select="number($datos/@rasuradoReferencia | $datos/@rasuradoExcel[not(../@rasuradoReferencia)])"/>
         <xsl:variable name="respaldos" select="number($datos/@rasurado)"/>
         <xsl:variable name="comparable" select="$datos/@rasuradoFuente='respaldos' and $excel=$excel and $respaldos=$respaldos"/>
         <xsl:variable name="coincide" select="round($excel * 100) = round($respaldos * 100)"/>
@@ -292,11 +312,11 @@
             <xsl:variable name="ayuda">
                     <xsl:choose>
                         <xsl:when test="$comparable">
-                            <xsl:text>Rasurado en Excel </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
+                            <xsl:text>Rasurado de referencia </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
                             <xsl:text> · Respaldos </xsl:text><xsl:value-of select="format-number($respaldos, '$#,##0.00;-$#,##0.00')"/>
-                            <xsl:text> · Diferencia (respaldos menos Excel) </xsl:text><xsl:value-of select="format-number($respaldos - $excel, '$#,##0.00;-$#,##0.00')"/>
+                            <xsl:text> · Diferencia (respaldos menos referencia) </xsl:text><xsl:value-of select="format-number($respaldos - $excel, '$#,##0.00;-$#,##0.00')"/>
                         </xsl:when>
-                        <xsl:when test="not($excel=$excel)">Falta el importe de rasurado reportado en Excel.</xsl:when>
+                        <xsl:when test="not($excel=$excel)">Falta el importe de referencia para rasurado.</xsl:when>
                         <xsl:otherwise>Falta un importe de rasurado obtenido solo de respaldos.</xsl:otherwise>
                     </xsl:choose>
             </xsl:variable>
@@ -355,9 +375,9 @@
                 <xsl:otherwise><xsl:call-template name="historica-importe">
                     <xsl:with-param name="valor" select="$valor"/>
                     <xsl:with-param name="clase" select="@clase"/>
-                    <xsl:with-param name="referencia" select="$datos[self::dia]/@*[local-name()=concat($campo, 'Excel') and ($campo='efectivo' or $campo='tarjeta' or $campo='propina')]"/>
+                    <xsl:with-param name="referencia" select="$datos[self::dia]/@*[local-name()=concat($campo, 'Referencia') and $campo!='rasurado'] | $datos[self::dia and not(@*[local-name()=concat($campo, 'Referencia')])]/@*[local-name()=concat($campo, 'Excel') and ($campo='efectivo' or $campo='tarjeta' or $campo='propina')]"/>
                     <xsl:with-param name="fuente" select="$datos/@rasuradoFuente[$campo='rasurado']"/>
-                    <xsl:with-param name="reportado" select="$datos/@rasuradoExcel[$campo='rasurado']"/>
+                    <xsl:with-param name="reportado" select="$datos/@rasuradoReferencia[$campo='rasurado'] | $datos/@rasuradoExcel[$campo='rasurado' and not(../@rasuradoReferencia)]"/>
                 </xsl:call-template></xsl:otherwise>
             </xsl:choose>
         </xsl:for-each>
@@ -448,9 +468,9 @@
             <xsl:if test="$cotejado">
                 <xsl:attribute name="title">
                     <xsl:choose><xsl:when test="$coincide">Coincide.</xsl:when><xsl:otherwise>No cuadra.</xsl:otherwise></xsl:choose>
-                    <xsl:text> Excel </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
+                    <xsl:text> Referencia </xsl:text><xsl:value-of select="format-number($excel, '$#,##0.00;-$#,##0.00')"/>
                     <xsl:text> · Actual </xsl:text><xsl:value-of select="format-number($actual, '$#,##0.00;-$#,##0.00')"/>
-                    <xsl:text> · Diferencia (actual menos Excel) </xsl:text><xsl:value-of select="format-number((round($actual * 100) - round($excel * 100)) div 100, '$#,##0.00;-$#,##0.00')"/>
+                    <xsl:text> · Diferencia (actual menos referencia) </xsl:text><xsl:value-of select="format-number((round($actual * 100) - round($excel * 100)) div 100, '$#,##0.00;-$#,##0.00')"/>
                 </xsl:attribute>
             </xsl:if>
             <xsl:if test="$fuente">

@@ -7,6 +7,12 @@
 		"request": "${xover.session.server}/request.asp",
 		"login": "POST ${xover.session.server}/login.asp",
 		"logout": "${xover.session.server}/logout.asp",
+		"guardarCotejo": {
+			"POST server:request": {
+				"FROM": "autofactura.portalGuardarCotejoHistorica",
+				"^x-payload-parameter-name": "@xml"
+			}
+		},
 		"facturar": {
 			"POST server:request": {
 				"FROM": "autofactura.actualizarTicketsXFacturar",
@@ -46,7 +52,7 @@
 		"#factura_global": "factura_global.xml?v=20261126_7",
 		"#factura_cliente": "factura_cliente.xml?v=20261126_7",
 		"#consulta_facturas": "consulta_facturas.xml?v=20261130_1",
-		"#ventas": "ventas-mensuales.xml?v=20261130_1",
+		"#ventas": "ventas-mensuales.xml?v=20261202_cotejo",
 		"autofactura-filters": "autofactura/components/autofactura-filters.xhtml?v=20261130_3",
 		"#impuestos": "impuestos_scoped.html",
 		"#concentrador": "concentrador_scoped.html?v=20261126_7",

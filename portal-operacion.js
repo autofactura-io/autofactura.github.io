@@ -313,6 +313,82 @@
         return search(store, 1, next);
     });
 
+    xo.listener.on('portal:cotejarDia', function ({ target }) {
+        const root = target.closest('#portal-operacion')?.scope;
+        const store = historicalStore(root);
+        const report = root?.querySelector('ventas-historica');
+        const fecha = target.dataset.cotejoFecha;
+        const dia = [...(report?.querySelectorAll(':scope > dia') ?? [])].find(day => day.getAttribute('fecha') === fecha);
+        const cuts = report?.querySelectorAll(':scope > corte');
+        const sucursal = report?.getAttribute('sucursalCotejo') ||
+            (cuts?.length === 1 ? cuts[0].getAttribute('sucursal') : '');
+        const dialog = target.closest('.historica')?.querySelector('.historica-confirmar-cotejo');
+        if (!store || !dia || !sucursal || !dialog || dialog.open) return;
+
+        const candidates = [["efectivo","Efectivo después del rasurado"],["tarjeta","Tarjeta"],["propina","Propina"],["rasurado","Rasurado según respaldos"]];
+        const amounts = candidates.flatMap(([field, label]) => {
+            const value = dia.getAttribute(field);
+            if (!value || dia.hasAttribute(field + 'Referencia') || dia.hasAttribute(field + 'Excel') ||
+                field === 'rasurado' && dia.getAttribute('rasuradoFuente') !== 'respaldos') return [];
+            return [{ field, label, value }];
+        });
+        if (!amounts.length) return;
+
+        const format = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
+        const list = dialog.querySelector('dl');
+        list.replaceChildren();
+        for (const { label, value } of amounts) {
+            const name = document.createElement('dt');
+            const amount = document.createElement('dd');
+            name.textContent = label;
+            amount.textContent = format.format(Number(value));
+            list.append(name, amount);
+        }
+
+        dialog.querySelector('[data-cotejo-dia]').textContent = sucursal + ' · ' + fecha;
+        const error = dialog.querySelector('[role="alert"]');
+        const form = dialog.querySelector('form');
+        const confirm = form.querySelector('button[type="submit"]');
+        error.textContent = '';
+        form.onsubmit = async event => {
+            event.preventDefault();
+            if (!confirm || confirm.disabled || store !== xo.stores.active ||
+                report !== root.querySelector('ventas-historica')) return;
+            confirm.disabled = true;
+            error.textContent = '';
+            try {
+                const query = xo.xml.createDocument('<query/>').documentElement;
+                query.setAttribute('fecha', fecha);
+                query.setAttribute('sucursal', sucursal);
+                query.setAttribute('informe', report.getAttribute('informe'));
+                for (const { field, value } of amounts) {
+                    const item = query.ownerDocument.createElement('campo');
+                    item.setAttribute('campo', field);
+                    item.setAttribute('importe', value);
+                    query.appendChild(item);
+                }
+                const payload = new XMLSerializer().serializeToString(query);
+                const result = await xo.server.guardarCotejo(new File([payload], '@xml', { type: 'text/xml' }));
+                if (result?.documentElement?.localName !== 'cotejo' ||
+                    result.documentElement.getAttribute('fecha') !== fecha ||
+                    result.documentElement.getAttribute('sucursal') !== sucursal) {
+                    throw new Error('El servidor no confirmó el cotejo.');
+                }
+                monthlyReports.delete(store.document);
+                dialog.close();
+                if (store === xo.stores.active && report === root.querySelector('ventas-historica')) {
+                    await search(store, 1, readFilters(root));
+                }
+            } catch (failure) {
+                error.textContent = 'No se pudo confirmar el cotejo. Actualiza el reporte y vuelve a intentarlo.';
+                console.error('Autofactura cotejo:', failure?.status || failure?.message);
+            } finally {
+                confirm.disabled = false;
+            }
+        };
+        dialog.showModal();
+    });
+
     xo.listener.on('portal:mes', function ({ target }) {
         const root = target.closest('.historica-meses')?.scope;
         const store = historicalStore(root);
