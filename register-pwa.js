@@ -4,7 +4,7 @@ if ('serviceWorker' in navigator) {
 //        window.location.reload();
     });
 
-    navigator.serviceWorker.register('./service-worker.js?v=20261202_cotejo_individual')//, { scope: ' /' }
+    navigator.serviceWorker.register('./service-worker.js?v=20261203_periodos_sql')//, { scope: ' /' }
         .then(reg => {
             console.log('[SW] Registered', reg);
             reg.addEventListener('updatefound', () => {

@@ -209,6 +209,10 @@
                 prepareSalesDays(report, filters, historicalSales);
             }
             if (historicalSales) {
+                const periods = report.querySelector(':scope > periodos');
+                root.querySelector('periodos')?.remove();
+                if (periods) root.appendChild(periods);
+
                 if (!monthlyReports.has(model)) monthlyReports.set(model, new Map());
                 const cache = monthlyReports.get(model);
                 const reportKey = monthKey(profile, filters);
