@@ -9,14 +9,44 @@ autofactura.createRequestToast = function (message) {
         document.body.appendChild(container);
     }
     const toast = document.createElement('div');
-    toast.className = 'toast show';
+    toast.className = 'toast show autofactura-request-toast';
     toast.setAttribute('role', 'status');
     const body = document.createElement('div');
     body.className = 'toast-body';
     body.textContent = message;
     toast.append(body);
     container.append(toast);
-    return toast;
+
+    const belowViewport = () => {
+        const restingTop = container.getBoundingClientRect().top + toast.offsetTop;
+        return "translateY(" + (window.innerHeight - restingTop + 1) + "px)";
+    };
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const enter = reducedMotion.matches ? null : toast.animate(
+        [{ opacity: 0.45, transform: belowViewport() }, { opacity: 1, transform: 'translateY(0)' }],
+        { duration: 260, easing: 'ease-out' }
+    );
+    let dismissing = false;
+
+    return {
+        element: toast,
+        dismiss() {
+            if (dismissing) return;
+            dismissing = true;
+            if (reducedMotion.matches) {
+                enter?.cancel();
+                toast.remove();
+                return;
+            }
+            const { opacity, transform } = getComputedStyle(toast);
+            enter?.cancel();
+            const exit = toast.animate(
+                [{ opacity, transform }, { opacity: 0.45, transform: belowViewport() }],
+                { duration: 220, easing: 'ease-in', fill: 'forwards' }
+            );
+            exit.onfinish = () => toast.remove();
+        }
+    };
 };
 async function updateTunnel() {
 	 try {

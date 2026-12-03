@@ -4,7 +4,7 @@ if ('serviceWorker' in navigator) {
 //        window.location.reload();
     });
 
-    navigator.serviceWorker.register('./service-worker.js?v=20261203_periodos_sql')//, { scope: ' /' }
+    navigator.serviceWorker.register('./service-worker.js?v=20261203_request_toast_slide')//, { scope: ' /' }
         .then(reg => {
             console.log('[SW] Registered', reg);
             reg.addEventListener('updatefound', () => {

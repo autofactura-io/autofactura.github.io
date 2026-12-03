@@ -380,6 +380,13 @@ footer {
     bottom: var(--footer-height, 38px) !important;
 }
 
+.toast.autofactura-request-toast {
+    --bs-toast-bg: var(--request-toast-background, #0755a8);
+    --bs-toast-color: var(--request-toast-color, #fff);
+    --bs-toast-border-color: transparent;
+    font-weight: 600;
+}
+
 .portal-continuation-loading {
     display: flex;
     align-items: center;

@@ -51,8 +51,8 @@
     xo.listener.on('beforeFetch', ({ request, target }) => {
         const toast = monthToasts.get(target);
         if (!toast) return;
-        request.trackers.add(toast);
-        const detach = () => request.trackers.delete(toast);
+        request.trackers.add(toast.element);
+        const detach = () => request.trackers.delete(toast.element);
         void request.fetching?.then(detach, detach);
     });
 
@@ -97,7 +97,7 @@
         } finally {
             if (toast) {
                 monthToasts.delete(context);
-                toast.remove();
+                toast.dismiss();
             }
         }
     }
@@ -136,7 +136,7 @@
         if (isVentas && pending.has(store) && salesRequests.get(store)?.key === key) return;
         const searchToken = { key };
         if (isVentas) {
-            salesRequests.get(store)?.toast?.remove();
+            salesRequests.get(store)?.toast?.dismiss();
             salesRequests.set(store, searchToken);
         }
         const current = () => store.document === model && salesProfile() === profile &&
@@ -546,12 +546,12 @@
                 }
                 projection.appendChild(payload);
                 return projection;
-            }, { merge: true, trackers: [tracker, toast].filter(Boolean) });
+            }, { merge: true, trackers: [tracker, toast.element].filter(Boolean) });
         } catch (error) {
             if (current()) slot.setAttribute('error', 'No se pudo consultar el detalle de este día.');
             console.error('Autofactura:', error?.message || error?.status);
         } finally {
-            toast?.remove();
+            toast?.dismiss();
             slot.removeAttribute('consultando');
             if (current() && xo.stores.active === store) await store.render();
         }
