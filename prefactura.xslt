@@ -3,7 +3,7 @@
   <xsl:output method="xml" omit-xml-declaration="yes"/>
   <xsl:template match="/">
 <section id="page-content">
-<section id="prefactura" xo-store="#facturas" class="container-fluid py-3">
+<section id="prefactura" class="container-fluid py-3">
   <style>
     #prefactura .pf-toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
     #prefactura .pf-toolbar p{margin:0;flex:1}#prefactura .pf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}

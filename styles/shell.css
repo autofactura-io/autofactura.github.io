@@ -1,4 +1,4 @@
-.form-signin {
+.form-signin:not(.login-panel .form-signin) {
     margin: 3rem !important;
 }
 
@@ -375,6 +375,7 @@ footer {
     }
 
 
+
 #autofactura-request-toasts {
     z-index: 1092;
     bottom: var(--footer-height, 38px) !important;
@@ -425,11 +426,6 @@ footer {
 
 /*progress*/
 
-.ring_image {
-    width: 1.6em !important;
-    height: 2em !important;
-}
-
 #no-freeze-spinner .ring_image {
     width: var(--loading-icon-size, 2em);
     height: var(--loading-icon-size, 2em);
@@ -445,11 +441,6 @@ footer {
     margin-left: 12rem !important;
 }
 
-
-.ring_image {
-    width: 2em;
-    height: 2em;
-}
 
 #no-freeze-spinner {
     position: fixed;

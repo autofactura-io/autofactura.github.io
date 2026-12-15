@@ -36,7 +36,9 @@
             }));
             const iva = number(row, ['iva', 'iva_total'], items.reduce((total, item) => total + item.iva, 0) || subtotal * tasaIVA);
             const ieps = number(row, ['ieps', 'ieps_total'], items.reduce((total, item) => total + item.ieps, 0) || subtotal * tasaIEPS);
-            return { id: row.getAttribute('id'), folio: row.getAttribute('tkt'), fecha: (row.getAttribute('dt') || '').slice(0, 10), subtotal, iva, ieps, total: number(row, ['total'], subtotal + iva + ieps), items };
+            if (Array.from(row.childNodes || []).some(node => node.nodeType === 8 && node.data.trim().startsWith('#ticket-global-detalle?')))
+                throw new Error('El detalle del ticket sigue pendiente.');
+            return { id: row.getAttribute('id'), folio: row.getAttribute('tkt'), fecha: (row.getAttribute('dt') || '').slice(0, 10), subtotal, iva, ieps, total: number(row, ['total', 't'], subtotal + iva + ieps), items };
         });
         if (tickets.length !== ids.size) throw new Error('Algunos tickets seleccionados ya no están disponibles en #facturas. Revisa la selección.');
         return tickets;
@@ -102,10 +104,13 @@
         build, readTickets, documentHtml,
         async open(context = {}) {
             try {
-                const store = xover.stores['#facturas'];
+                const source = context.storeKey || '#facturas';
+                const store = xover.stores[source];
                 await store.ready;
-                api.context = { receptor: context.receptor, cfdi: context.cfdi };
-                api.draft = build({ ...api.context, selectedTickets: readTickets(store) });
+                api.context = { receptor: context.receptor, cfdi: context.cfdi, source };
+                const ids = context.selectedIds || [...autofactura.ticketSelection];
+                if (context.prepareTickets) await context.prepareTickets(ids);
+                api.draft = build({ ...api.context, selectedTickets: readTickets(store, ids) });
                 api.conceptEdits = new Map();
                 location.hash = '#prefactura';
             }
@@ -113,12 +118,14 @@
         },
         async mount(root) {
             if (!root) return;
-            const store = xover.stores['#facturas'];
+            const source = api.context?.source || '#facturas';
+            const store = xover.stores[source];
             let current;
             try {
                 await store.ready;
                 if (!root.isConnected) return;
-                current = build({ ...api.context, selectedTickets: readTickets(store) });
+                const selection = source === '#facturas' ? autofactura.ticketSelection : autofactura.ticketSelection.forStore(source);
+                current = build({ ...api.context, selectedTickets: readTickets(store, [...selection]) });
             } catch (error) {
                 if (!root.isConnected) return;
                 api.draft = null;

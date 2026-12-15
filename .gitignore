@@ -353,3 +353,15 @@ healthchecksdb
 *.sql
 *.bas
 /AGENTS.md
+
+# Local registration settings, signing material and portable workbook
+.env
+.env.*
+!.env.example
+*.key
+*.cer
+*.pem
+*.p12
+Autofactura-Registro-Csd.xml
+/release/CONTPAQiFacturaNotasVenta-autofactura_portable.xls
+/integration-commits.zip

@@ -1,4 +1,4 @@
-﻿const autofactura = {};
+const autofactura = {};
 
 autofactura.createRequestToast = function (message) {
     let container = document.getElementById('autofactura-request-toasts');
@@ -48,6 +48,7 @@ autofactura.createRequestToast = function (message) {
         }
     };
 };
+
 async function updateTunnel() {
 	 try {
 			let gist = xover.manifest.session.gist;

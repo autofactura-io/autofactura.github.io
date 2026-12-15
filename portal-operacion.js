@@ -1,43 +1,5 @@
 (() => {
     const pageSize = 50;
-    const historicalSalesAccess = 'historica_ventas';
-    const historicalSalesRoute = '#ventas';
-
-    function isHistoricalSalesOnly() {
-        return xo.session.autofactura_access === historicalSalesAccess
-            && xo.session.autofactura_access_user === xo.session.user_login;
-    }
-
-    function openHistoricalSales() {
-        if (!isHistoricalSalesOnly()) return;
-        const view = location.hash.split('?')[0];
-        if (![historicalSalesRoute, '#login', '#logout'].includes(view)) {
-            location.replace(historicalSalesRoute);
-        }
-    }
-
-    function clearHistoricalSalesProfile() {
-        delete xo.session.autofactura_access;
-        delete xo.session.autofactura_access_user;
-    }
-
-    window.addEventListener('login', ({ detail }) => {
-        const response = detail?.response;
-        if (!response?.ok || !response.url) return;
-        const endpoint = new URL(response.url);
-        if (endpoint.origin !== 'https://server.autofactura.io' || endpoint.pathname !== '/login.asp') return;
-        const user = detail.return_value?.user_login;
-        if (!user || user !== xo.session.user_login || detail.return_value.autofactura_access !== historicalSalesAccess) {
-            clearHistoricalSalesProfile();
-            return;
-        }
-        xo.session.autofactura_access = historicalSalesAccess;
-        xo.session.autofactura_access_user = user;
-        window.setTimeout(openHistoricalSales, 0);
-    });
-
-    window.addEventListener('logout', clearHistoricalSalesProfile);
-    window.addEventListener('hashchange', openHistoricalSales);
     const metadata = 'http://panax.io/metadata';
     const fields = ['tenant', 'sucursal', 'desde', 'hasta', 'estado', 'agrupacion', 'informe', 'borrados'];
     const routes = { ventas: '#ventas', facturas: '#consulta_facturas' };
@@ -56,7 +18,7 @@
         void request.fetching?.then(detach, detach);
     });
 
-    const salesProfile = () => (isHistoricalSalesOnly() ? 'historica:' : 'general:') + String(xo.session.user_login ?? '').trim().toLowerCase();
+    const salesProfile = () => (soloVentasHistorica() ? 'historica:' : 'general:') + String(xo.session.user_login ?? '').trim().toLowerCase();
 
     function storeFor(root) {
         const route = root?.localName === 'reporte' && routes[root.getAttribute('modulo')];
@@ -122,7 +84,7 @@
         const root = model.documentElement;
         const draft = root.querySelector('filtros');
         const isVentas = root.getAttribute('modulo') === 'ventas';
-        const historicalSalesOnly = isHistoricalSalesOnly();
+        const historicalSalesOnly = soloVentasHistorica();
         if (!isVentas && (historicalSalesOnly || pending.has(store))) return;
         if (historicalSalesOnly) {
             filters = { ...filters, tenant: 'historica', informe: filters.informe === 'conciliacion' ? 'conciliacion' : 'diario' };
@@ -242,7 +204,7 @@
         const root = store?.document?.documentElement;
         const draft = root?.localName === 'reporte' && root.querySelector('filtros');
         const user = String(xo.session.user_login ?? '').trim().toLowerCase();
-        if (!draft || !user || (isHistoricalSalesOnly() && root.getAttribute('modulo') !== 'ventas') || pending.has(store) || user === 'mayorga' || root.hasAttribute('error') || root.querySelector('model, ventas, ventas-historica')) return;
+        if (!draft || !user || (soloVentasHistorica() && root.getAttribute('modulo') !== 'ventas') || pending.has(store) || user === 'mayorga' || root.hasAttribute('error') || root.querySelector('model, ventas, ventas-historica')) return;
         void search(store, 1, readFilters(draft));
     }
 

@@ -22,8 +22,9 @@ exclude-result-prefixes="#default session sitemap shell"
 		<span>
 			<style>
 				<![CDATA[
-#cfdi-refresh { display: none; }
-body:has(main[xo-store="#resumen_descarga_cfdi"]) #cfdi-refresh { display: inline-flex; align-items: center; justify-content: center; }
+#cfdi-refresh, #ventas-refresh { display: none; }
+body:has(main[xo-store="#resumen_descarga_cfdi"]) #cfdi-refresh,
+#shell:has(#portal-ventas-filters) #ventas-refresh { display: inline-flex; align-items: center; justify-content: center; }
 .avatar {
     margin-top: -15px;
     margin-bottom: -15px;
@@ -55,6 +56,7 @@ body:has(main[xo-store="#resumen_descarga_cfdi"]) #cfdi-refresh { display: inlin
 				</li>
 
 				<px-refresh id="cfdi-refresh" dirty-mode="manual" dirty-class="btn-success" action="cfdiFilterRefresh" apply-label="Aplicar filtros" auto-apply="3"/>
+				<px-refresh id="ventas-refresh" dirty-mode="manual" action="portal:actualizarVentas" refresh-label="Actualizar ventas"/>
 				<px-to-excel/>
 				<px-printer/>
 

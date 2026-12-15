@@ -3,20 +3,13 @@
     xmlns="http://www.w3.org/1999/xhtml">
 <xsl:template match="/factura-global">
 <xsl:variable name="cliente" select="@modo='cliente'"/>
+<xsl:variable name="tickets"><xsl:choose><xsl:when test="$cliente">#facturas</xsl:when><xsl:otherwise>#facturas-global-vista</xsl:otherwise></xsl:choose></xsl:variable>
 <section id="page-content">
 <section id="factura-global" class="fg" data-modo="{@modo}">
 
 	<style>
-		#shell &gt; footer:has(.fg-summary-row) {
-			display: flex !important;
-			align-items: center !important;
-		}
-
 		#factura-global[data-modo="cliente"] #fg-chk-all { display: none; }
 
-		.fg-summary-row div {
-			align-self: center;
-		}
 		/* ==== Scope: solo aplica dentro de #factura-global ==== */
 		#factura-global {
 			--fg-toolbar-h: 3.25rem;
@@ -96,10 +89,6 @@
 				order: 2;
 			}
 
-			#factura-global #fg-data-binding &gt; #fg-footer {
-				order: 3;
-			}
-
 		#factura-global .fg-layout {
 			display: block;
 		}
@@ -129,167 +118,9 @@
 				gap: .5rem;
 			}
 
-		#factura-global .fg-footer {
-			position: sticky;
-			bottom: 0;
-			z-index: 3;
-			padding: .65rem 1rem;
-			background: rgba(255, 255, 255, .96);
-			border-top: 1px solid #ced4da;
-			box-shadow: 0 -3px 12px rgba(0, 0, 0, .06);
-		}
-
-		#factura-global #fg-footer &gt; .row {
-			margin: 0;
-		}
-
-		#factura-global #fg-footer .card {
-			border: 0;
-		}
-
 		/* El modal vive fuera del contexto z-index de #shell &gt; main. */
 		#fg-confirm {
 			z-index: 1060;
-		}
-
-		/* El wrapper del resumen debe ocupar todo el ancho disponible del shell,
-			 aunque todavía esté dentro del contenedor del módulo durante el render. */
-		#factura-global .fg-summary-row,
-		#shell-footer .fg-summary-row {
-			box-sizing: border-box;
-			width: 100% !important;
-			max-width: 100% !important;
-			flex: 0 0 100% !important;
-		}
-
-		/* El .col interno también debe salir del ancho restringido del padre. */
-		.fg-summary-row &gt; .col {
-			box-sizing: border-box;
-			width: 100% !important;
-			max-width: 100% !important;
-			flex: 0 0 100% !important;
-		}
-
-		/* La tarjeta no debe conservar el ancho de una columna anterior del
-			 shell; el espacio disponible se reparte dentro de su cuerpo. */
-		.fg-summary-row .card,
-		.fg-summary-row .card-body {
-			box-sizing: border-box;
-			width: 100% !important;
-			max-width: none !important;
-		}
-
-		.fg-summary-row .card-body {
-			display: flex !important;
-			justify-content: space-between;
-			align-items: center;
-		}
-
-			.fg-summary-row .card-body &gt; .ms-auto {
-				margin-left: auto !important;
-				justify-content: flex-end;
-				flex-wrap: wrap;
-			}
-
-		#shell-footer .fg-summary-row {
-			margin: 0;
-		}
-
-		#shell-footer.fg-has-summary {
-			display: block !important;
-			padding: .5rem 1rem !important;
-		}
-
-			#shell-footer.fg-has-summary &gt; #page_controls,
-			#shell-footer.fg-has-summary &gt; #shell_buttons {
-				display: none !important;
-			}
-
-		#shell-footer .fg-summary-row .card {
-			width: 100%;
-			border: 0;
-		}
-
-		#shell-footer .fg-summary-row &gt; .col {
-			flex: 0 0 100%;
-			max-width: 100%;
-		}
-
-		#shell-footer .fg-summary-row .card {
-			width: 100% !important;
-			max-width: none !important;
-		}
-
-		#shell-footer .fg-summary-row .card-body {
-			display: flex !important;
-			justify-content: space-between;
-			gap: .5rem 1rem !important;
-			align-items: center !important;
-			align-content: center;
-			min-height: 3rem;
-			width: 100%;
-		}
-
-		#shell-footer:has(.fg-summary-row),
-		#shell-footer .fg-summary-row,
-		#shell-footer .fg-summary-row &gt; .col,
-		#shell-footer .fg-summary-row .card {
-			align-items: center !important;
-			align-self: center !important;
-		}
-
-		#shell-footer .fg-summary-row,
-		#shell-footer .fg-summary-row &gt; .col,
-		#shell-footer .fg-summary-row .card,
-		#shell-footer .fg-summary-row .card-body,
-		#shell-footer .fg-summary-row .card-body &gt; .ms-auto {
-			margin-block: 0 !important;
-			align-self: center !important;
-		}
-
-		#shell-footer .fg-summary-row,
-		#shell-footer .fg-summary-row &gt; .col,
-		#shell-footer .fg-summary-row .card,
-		#shell-footer .fg-summary-row .card-body {
-			height: 100% !important;
-		}
-
-		#shell-footer .fg-summary-row .card-body &gt; * {
-			align-self: center !important;
-			vertical-align: middle;
-		}
-
-		.fg-summary-row .card-body &gt; * {
-			align-self: center !important;
-		}
-
-			#shell-footer .fg-summary-row .card-body &gt; .ms-auto {
-				justify-self: end;
-				margin-left: 0 !important;
-				margin-left: auto !important;
-				justify-content: flex-end;
-				flex-wrap: wrap;
-			}
-
-		@media (max-width: 1100px) {
-			#shell-footer .fg-summary-row .card-body &gt; .ms-auto {
-				justify-self: start;
-				margin-left: 0 !important;
-			}
-		}
-
-		#shell-footer .fg-pagination {
-			width: 100%;
-			margin: .5rem 0 0 !important;
-			padding-top: .5rem;
-			border-top: 1px solid #dee2e6;
-		}
-
-		#factura-global .fg-footer-summary {
-			display: flex;
-			flex-wrap: wrap;
-			gap: .75rem 1.25rem;
-			align-items: center;
 		}
 
 		#factura-global .cursor-pointer {
@@ -434,40 +265,13 @@
 					</div>
 				</header>
 				<div id="fg-data-binding">
-					<footer id="fg-footer" class="fg-footer mb-3" aria-label="Resumen y acciones de facturación">
-						<div class="row g-3 align-items-center mb-2 fg-summary-row">
-							<div class="col">
-								<div class="card-body py-2 d-flex flex-wrap gap-3 align-items-center">
-									<div class="ms-auto d-flex gap-2">
-										<xsl:if test="not($cliente)">
-										<button id="fg-btn-unselect-all" class="btn btn-light btn-sm">Quitar todos</button>
-										<button id="fg-btn-select-all" class="btn btn-light btn-sm">Seleccionar todos</button>
-										<button id="fg-btn-unselect-visible" class="btn btn-light btn-sm">Quitar visibles</button>
-										<button id="fg-btn-select-visible" class="btn btn-light btn-sm">Seleccionar visibles</button>
-										</xsl:if>
-										<button id="fg-btn-clear" class="btn btn-outline-secondary btn-sm" disabled="disabled">Borrar selección</button>
-									</div>
-									<div class="ms-auto d-flex gap-3">
-										<div><strong>Tickets:</strong> <span id="fg-ticketcount">0</span></div>
-										<div><strong>Seleccionados:</strong> <span id="fg-sel-count">0</span></div>
-										<div><strong>Subtotal:</strong> <span id="fg-sum-subtotal">$0.00</span></div>
-										<div><strong>IVA:</strong> <span id="fg-sum-iva">$0.00</span></div>
-										<div><strong>IEPS:</strong> <span id="fg-sum-ieps">$0.00</span></div>
-										<div><strong>Total:</strong> <span id="fg-sum-total" class="fw-semibold">$0.00</span></div>
-										<button id="fg-btn-invoice" class="btn btn-primary btn-sm" disabled="disabled"><xsl:choose><xsl:when test="$cliente">Facturar ticket</xsl:when><xsl:otherwise>Facturar selección</xsl:otherwise></xsl:choose></button>
-										<xsl:if test="not($cliente)"><button id="fg-btn-prefactura" class="btn btn-outline-primary btn-sm" disabled="disabled">Generar pre-factura</button></xsl:if>
-									</div>
-								</div>
-							</div>
-						</div>
-					</footer>
 
 					<div class="fg-pagination d-flex justify-content-between align-items-center mt-3">
-						<small class="text-muted" id="fg-page-info" aria-live="polite">Página 1</small>
-						<div class="btn-group">
+						<small class="text-muted" id="fg-page-info" aria-live="polite">Cargando tickets…</small>
+						<xsl:if test="$cliente"><div class="btn-group">
 							<button id="fg-btn-prev" class="btn btn-outline-secondary btn-sm">Anterior</button>
 							<button id="fg-btn-next" class="btn btn-outline-secondary btn-sm">Siguiente</button>
-						</div>
+						</div></xsl:if>
 					</div>
 
 					<template id="fg-ticket-dialog-template">
@@ -476,11 +280,11 @@
 								<h2 id="fg-ticket-dialog-title" class="h5 mb-0">Ticket</h2>
 								<form method="dialog"><button type="submit" class="btn-close" aria-label="Cerrar ticket"></button></form>
 							</header>
-							<div id="fg-ticket-full" class="shell-dialog__layout" xo-source="#facturas" xo-stylesheet="/reportes/portal_factura_global_detalle.xslt"></div>
+							<div id="fg-ticket-full" class="shell-dialog__layout" xo-source="{$tickets}" xo-stylesheet="/reportes/portal_factura_global_detalle.xslt"></div>
 						</dialog>
 					</template>
 					<div class="table-responsive">
-						<div id="fg-ticket-table" xo-source="#facturas" xo-stylesheet="/reportes/portal_factura_global_tickets.xslt?v=20261123_1">
+						<div id="fg-ticket-table" xo-source="{$tickets}" xo-stylesheet="/reportes/portal_factura_global_tickets.xslt?v=20261123_1">
 							<p role="status">Cargando tickets&#8230;</p>
 						</div>
 					</div>
@@ -590,6 +394,7 @@
 					} else {
 						const receptor = document.getElementById('fg-cfdi-rfc')?.value?.trim() || '';
 						if (!receptor) throw new Error('Indica el RFC o receptor para marcar el ticket como facturado.');
+						await fg.prepareGlobalTickets([manualTicketId]);
 						const payload = fg.buildInvoiceXml([manualTicketId], receptor);
 						result = await xover.server.facturar(new File([payload], '@xml', { type: 'text/xml' }));
 						const codigo = fg.isValidRfc(receptor) ? result.documentElement?.getAttribute('token') : null;
@@ -616,6 +421,12 @@
 						return;
 					}
 					const requestedIds = [...fg.selected];
+					if (!clientInvoice) {
+						await fg.prepareGlobalTickets(requestedIds);
+						const activeSelection = new Set(fg.selected);
+						if (activeSelection.size !== requestedIds.length || requestedIds.some(id => !activeSelection.has(id)))
+							throw new Error('La selección cambió. Revisa los tickets antes de facturar.');
+					}
 					const payload = fg.buildInvoiceXml(requestedIds, clientInvoice ? receptor.toUpperCase() : receptor);
 					const result = await xover.server.facturar(new File([payload], "@xml", { type: "text/xml" }));
 					const responseRows = [...result.getElementsByTagName('row')];
@@ -658,14 +469,15 @@
 			const PAGE_SIZE = 50;
 			const fg = autofactura.fg;
 
-			const ticketsStore = xo.stores['#facturas'];
+			const storeKey = clientInvoice ? '#facturas' : '#facturas-global-vista';
+			const ticketsStore = xo.stores[storeKey];
 			const viewNamespace = 'http://panax.io/state';
 			fg.viewEvents?.abort();
 			const { signal } = fg.viewEvents = new AbortController();
 			fg.allTickets = [];
 			fg.filtered = [];
 			// Selection lives on #facturas rows as state:selected.
-			fg.selected = autofactura.ticketSelection;
+			fg.selected = clientInvoice ? autofactura.ticketSelection : autofactura.ticketSelection.forStore(storeKey);
 			fg.invoiceInProgress = false;
 			fg.pendingStatusTicketId = null;
 			fg.pendingStatusAction = null;
@@ -711,7 +523,7 @@
 				if (model.documentElement?.localName !== 'model') throw new Error('Respuesta de tickets no válida');
 				return Array.from(rows ?? model.querySelectorAll('model > row, model > selected-tickets > row'), row => {
 					const i = row.getAttribute("id");
-					const d = row.getAttribute("dt").parseDate();
+					const date = ticketDate(row);
 					const subtotal = roundMoney(row.getAttribute("st"));
 					const tasaIVA = attrRate(row, ["tasaIVA", "iva_tasa", "tasa"], 0.16);
 					const tasaIEPS = attrRate(row, ["tasaIEPS", "ieps_tasa"], 0);
@@ -737,7 +549,7 @@
 					const iepsFromXml = attrNumber(row, ["ieps", "ieps_total"], NaN);
 					const iva = Number.isFinite(ivaFromXml) ? roundMoney(ivaFromXml) : roundMoney(items.reduce((sum, item) => sum + item.iva, 0) || subtotal * tasaIVA);
 					const ieps = Number.isFinite(iepsFromXml) ? roundMoney(iepsFromXml) : roundMoney(items.reduce((sum, item) => sum + item.ieps, 0) || subtotal * tasaIEPS);
-					const totalFromXml = attrNumber(row, ["total"], NaN);
+					const totalFromXml = attrNumber(row, ["total", "t"], NaN);
 					const total = Number.isFinite(totalFromXml) ? roundMoney(totalFromXml) : roundMoney(subtotal + iva + ieps);
 					const formaPago = row.getAttribute("fp") || '';
 					const formaPagoSugerida = row.getAttribute("fp_sugerida") || '';
@@ -750,7 +562,7 @@
 					const formasPago = [...new Set(pagos.map(payment => payment.formaPago))];
 					if (!formasPago.length && formaPago) formasPago.push(formaPago);
 					return {
-						id: i,
+						row, id: i,
 						sourceId: row.getAttribute("id") || '',
 
 						cliente: row.getAttribute("cte") || '',
@@ -761,7 +573,7 @@
 							else row.removeAttribute('receptor');
 						},
 						outsideQuery: row.parentNode.localName === 'selected-tickets',
-						fecha: d.toISOString().slice(0, 10), fechaHora: row.getAttribute("dt"), folio: row.getAttribute("tkt"),
+						fecha: date, fechaHora: row.getAttribute("dt"), folio: row.getAttribute("tkt"),
 						sucursal: row.getAttribute("suc"),
 						get formaPago() { return row.getAttribute('fp') || ''; },
 						formaPagoSugerida, formasPago, pagos, pagosDetallados: paymentNodes.length > 0,
@@ -841,12 +653,56 @@
 				}
 			}
 
+			const businessMonth = () => new Intl.DateTimeFormat('sv-SE', {
+				timeZone: 'America/Mexico_City', year: 'numeric', month: '2-digit'
+			}).format(new Date());
+
+			function ticketDate(row) {
+				const raw = row.getAttribute('dt') || '';
+				const parts = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(raw);
+				if (!parts) throw new Error('El ticket no tiene una fecha válida.');
+				return parts.slice(1).join('-');
+			}
+
+			function hasAmounts(row) {
+				return [['st'], ['iva', 'iva_total'], ['ieps', 'ieps_total'], ['total', 't']]
+					.every(names => Number.isFinite(attrNumber(row, names, NaN)));
+			}
+
+			function setMonth(month) {
+				if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) month = businessMonth();
+				const [year, number] = month.split('-').map(Number);
+				const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+				$('fg-f-month').value = month;
+				$('fg-f-start').value = month + '-01';
+				$('fg-f-end').value = month + '-' + last;
+			}
+
+			function mountMonth(aside) {
+				const trigger = aside.querySelector('#fg-f-date-range');
+				const label = trigger.parentElement.querySelector('label');
+				const input = document.createElement('input');
+				input.type = 'month';
+				input.id = 'fg-f-month';
+				input.className = 'form-control form-control-sm';
+				input.max = businessMonth();
+				input.required = true;
+				label.htmlFor = input.id;
+				label.textContent = 'Mes de los tickets';
+				trigger.replaceWith(input);
+				input.addEventListener('change', () => {
+					setMonth(input.value);
+					if (ticketsStore.document?.documentElement?.getAttributeNS(viewNamespace, 'mesCompleto') !== input.value) selected.clear();
+				}, { signal });
+			}
+
 			function resetFilterValues() {
 				['fg-f-start', 'fg-f-end', 'fg-f-folio', 'fg-f-cliente', 'fg-f-sucursal', 'fg-f-formapago', 'fg-f-producto', 'fg-f-pago-unico', 'fg-f-impuestos'].forEach(id => $(id).value = '');
 				$('fg-f-incluir-productos').checked = false;
 				populateBranchFilter('');
 				populateRecipientFilter('');
 				$('fg-f-estado').value = 'No facturado';
+				if (!clientInvoice) setMonth(businessMonth());
 				$('fg-f-min').value = '0.00';
 				$('fg-f-max').value = '9999.99';
 			}
@@ -868,7 +724,9 @@
 				'incluir-productos': $('fg-f-incluir-productos').checked
 			});
 
-			function applyFilters() {
+			let activeFilterVersion = 0;
+			async function applyFilters() {
+				const version = ++activeFilterVersion;
 				updateFilterIndicators();
 				showLoader(true);
 				const fstart = committedFilters.start;
@@ -884,9 +742,12 @@
 				const festado = committedFilters.estado;
 				const fmin = committedFilters.min === '0.00' ? NaN : parseFloat(committedFilters.min);
 				const fmax = committedFilters.max === '9999.99' ? NaN : parseFloat(committedFilters.max);
-				filtered = allTickets.filter(t => {
+				const sourceTickets = clientInvoice || monthReady(ticketsStore.document) ? allTickets : [];
+				const candidates = sourceTickets.filter(t => {
 					if (t.outsideQuery) return false;
 					if (festado && t.estado !== festado) return false;
+					if (!clientInvoice && committedFilters.sucursal && t.sucursal?.trim() !== committedFilters.sucursal) return false;
+					if (!clientInvoice && committedFilters.receptor && t.receptor.trim().toUpperCase() !== committedFilters.receptor) return false;
 					if (fstart && t.fecha < fstart) return false;
 					if (fend && t.fecha > fend) return false;
 					if (!isNaN(fmin) && t.total < fmin) return false;
@@ -899,10 +760,6 @@
 						const hay = (t.formasPago || [t.formaPago]).some(forma => forma.toLowerCase() === fformaPago);
 						if (!hay) return false;
 					}
-					if (fproductos.length) {
-						const hay = t.items.some(item => productMatches(item, fproductos));
-						if (!hay) return false;
-					}
 					if (fpagoUnico) {
 						/* Sin detalle de pagos no se puede afirmar que el ticket sea de pago único. */
 						if (!t.pagosDetallados || (fpagoUnico === '1' && t.formasPago.length !== 1) || (fpagoUnico === '0' && t.formasPago.length <= 1)) return false;
@@ -913,13 +770,72 @@
 					if (fimpuestos === 'ninguno' && (t.iva > 0 || t.ieps > 0)) return false;
 					return true;
 				});
+				if (fproductos.length) {
+					const matching = [];
+					try {
+						for (const ticket of candidates) {
+							if (version !== activeFilterVersion || !isCurrent()) return;
+							const pending = detailMarker(ticket.row);
+							if (pending) await hydrateTicket(ticket.row);
+							const complete = pending ? readTickets(ticketsStore.document, [ticket.row])[0] : ticket;
+							if (complete.items.some(item => productMatches(item, fproductos))) matching.push(complete);
+						}
+					} catch (error) {
+						if (version === activeFilterVersion && isCurrent()) {
+							showLoader(false);
+							xo.dom.alert('No se pudieron consultar todos los productos. Vuelve a aplicar el filtro.');
+						}
+						return;
+					}
+					if (version !== activeFilterVersion || !isCurrent()) return;
+					filtered = matching;
+				} else filtered = candidates;
 				render();
-				showLoader(false)
+				showLoader(false);
 			}
 
 			function pageItems() {
 				return filtered;
 			}
+
+			const detailLoads = new WeakMap();
+			const detailMarker = row => [...row.childNodes].find(node => node.nodeType === 8 && node.data.trim().startsWith('#ticket-global-detalle?'));
+
+			async function hydrateTicket(row) {
+				const marker = detailMarker(row);
+				if (!marker) return;
+				if (detailLoads.has(row)) return detailLoads.get(row);
+				const id = row.getAttribute('id');
+				const loading = xo.loadContinuation(marker, doc => {
+					const rows = doc.documentElement.querySelectorAll(':scope > row');
+					if (!isCurrent() || row.parentNode !== ticketsStore.document.documentElement ||
+						doc.documentElement.getAttribute('proyeccion') === 'resumen' || rows.length !== 1 ||
+						rows[0].getAttribute('id') !== id || ticketDate(rows[0]) !== ticketDate(row))
+						throw new Error('El servidor no devolvió el detalle del ticket solicitado.');
+					const editedPayment = row.getAttributeNS(viewNamespace, 'formaPago');
+					if (editedPayment !== null) rows[0].setAttribute('fp', editedPayment);
+					return rows[0];
+				}, { merge: true });
+				detailLoads.set(row, loading);
+				try {
+					await loading;
+					const pos = allTickets.findIndex(ticket => ticket.row === row);
+					if (pos >= 0) allTickets[pos] = readTickets(ticketsStore.document, [row])[0];
+				} finally { detailLoads.delete(row); }
+			}
+
+			async function prepareGlobalTickets(ids, forInvoice = true) {
+				assertGlobalTickets(ids, forInvoice);
+				const requested = new Set(ids);
+				const rows = allTickets.filter(ticket => requested.has(ticket.id)).map(ticket => ticket.row);
+				for (const row of rows) await hydrateTicket(row);
+				assertGlobalTickets(ids, forInvoice);
+				for (const row of rows) {
+					if (detailMarker(row) || !hasAmounts(row))
+						throw new Error('El ticket no contiene los importes necesarios para facturarlo.');
+				}
+			}
+			fg.prepareGlobalTickets = prepareGlobalTickets;
 
 			function productMatches(item, terms) {
 				const text = (item.codigo + ' ' + item.descripcion).toLowerCase();
@@ -961,16 +877,29 @@
 					.then(() => { if (isCurrent()) fg.refreshSelection(); })
 					.catch(error => console.error('Factura Global:', error));
 
+				updatePagination(model);
+				updateSummary(); updateButtons();
+			}
+
+			function updatePagination(model) {
 				const { index, size, total } = pageMetadata(model);
 				const totalPages = Math.max(1, Math.ceil(total / (size || PAGE_SIZE)));
 				const loaded = model.documentElement.querySelectorAll(':scope > row').length;
+				if (!clientInvoice) {
+					const month = committedFilters.start.slice(0, 7);
+					const ready = monthReady(model);
+					const status = loadingQuery ? 'Cargando tickets de ' + month + '…'
+						: ready ? month + ' · ' + loaded + ' tickets · ' + filtered.length + ' visibles'
+						: 'Pendiente de cargar ' + month;
+					$('fg-page-info').textContent = status + (ready && month !== businessMonth() ? ' · Solo consulta' : '');
+					return;
+				}
 				const visible = filtered.length < loaded ? ' · ' + filtered.length + ' visibles en esta página' : '';
 				const pendingFilters = xo.state.fgFiltersPending || !sameFilters(queryFilters(), appliedFilters(model.documentElement));
 				$('fg-page-info').textContent = loadingQuery ? 'Buscando tickets…' :
 					'Página ' + (index || 1) + ' de ' + totalPages + ' · ' + total + ' tickets según la consulta' + visible;
 				$('fg-btn-prev').disabled = loadingQuery || pendingFilters || index <= 1;
 				$('fg-btn-next').disabled = loadingQuery || pendingFilters || index >= totalPages;
-				updateSummary(); updateButtons();
 			}
 
 			function updateSummary() {
@@ -994,31 +923,10 @@
 				const clearButton = $('fg-btn-clear');
 				const invoiceButton = $('fg-btn-invoice');
 				if (clearButton) clearButton.disabled = !has;
-				if (invoiceButton) invoiceButton.disabled = !has;
+				const canInvoice = has && (clientInvoice || globalMonthOpen());
+				if (invoiceButton) invoiceButton.disabled = !canInvoice;
 				const preinvoiceButton = $('fg-btn-prefactura');
-				if (preinvoiceButton) preinvoiceButton.disabled = !has;
-			}
-
-			function attachShellFooter() {
-				const moduleFooter = $('fg-footer');
-				const shellFooter = $('shell-footer') || document.querySelector('#shell > footer');
-				if (!(shellFooter && moduleFooter.hasChildNodes())) return;
-				shellFooter.replaceContent(...moduleFooter.childNodes)
-				//const summary = moduleFooter?.querySelector('.fg-summary-row');
-				//if (!shellFooter) return;
-				//shellFooter.classList.add('fg-has-summary');
-
-				//const summaries = [...shellFooter.querySelectorAll('.fg-summary-row')];
-				//const shellSummary = summaries[0] || null;
-				//summaries.slice(1).forEach(node => node.remove());
-				//if (summary && summary !== shellSummary) {
-				//	if (shellSummary) summary.remove();
-				//	else shellFooter.appendChild(summary);
-				//}
-
-				//if (moduleFooter && !moduleFooter.querySelector('.fg-summary-row') && !moduleFooter.querySelector('.fg-pagination')) {
-				//	moduleFooter.remove();
-				//}
+				if (preinvoiceButton) preinvoiceButton.disabled = !has || (!clientInvoice && !monthSelectionReady());
 			}
 
 			function attachHeaderPagination() {
@@ -1063,6 +971,12 @@
 			}
 
 			function buildInvoiceXml(ids = [...selected], receptorValue = $('fg-cfdi-rfc').value.trim()) {
+				if (!clientInvoice) {
+					assertGlobalTickets(ids);
+					const requested = new Set(ids);
+					if (allTickets.some(ticket => requested.has(ticket.id) && (detailMarker(ticket.row) || !hasAmounts(ticket.row))))
+						throw new Error('Se necesita el detalle completo de los tickets antes de facturar.');
+				}
 				const totals = selectedTotals(ids);
 				const rows = [...ids].map(id => {
 					const ticket = allTickets.find(item => item.id == id);
@@ -1091,6 +1005,10 @@
 						'"><items>' + items + '</items><taxes>' + taxXml(ticket) + '</taxes></row>';
 				}).join('');
 				const root = xover.xml.createDocument('<tickets version="2" taxModel="ticket-summary">' + rows + '</tickets>');
+				if (!clientInvoice) {
+					root.documentElement.setAttribute('modo', 'global');
+					root.documentElement.setAttribute('mes', committedFilters.start.slice(0, 7));
+				}
 				for (const [attr, value] of Object.entries({
 					receptor: receptorValue,
 					conteo: ids.length,
@@ -1136,9 +1054,34 @@
 
 			const metaNamespace = 'http://panax.io/metadata';
 			let loadingQuery = false;
-			const queryFilters = () => ['start', 'end', 'estado', 'cliente', 'sucursal', 'receptor'].map(name => committedFilters[name]);
+			const queryFilters = () => clientInvoice
+				? ['start', 'end', 'estado', 'cliente', 'sucursal', 'receptor'].map(name => committedFilters[name])
+				: [committedFilters.start, committedFilters.end, '', committedFilters.cliente, '', ''];
 			const appliedFilters = root => ['desde', 'hasta', 'estado', 'tenant', 'sucursal', 'receptor'].map(name => root.getAttribute(name) || '');
 			const sameFilters = (left, right) => left.every((value, index) => value === right[index]);
+
+			function monthReady(model) {
+				return !!committedFilters && !!model?.documentElement &&
+					model.documentElement.getAttributeNS(viewNamespace, 'mesCompleto') === committedFilters.start.slice(0, 7) &&
+					sameFilters(queryFilters(), appliedFilters(model.documentElement));
+			}
+
+			function monthSelectionReady() {
+				return isCurrent() && !loadingQuery && monthReady(ticketsStore.document)
+					&& $('fg-f-month')?.value === committedFilters.start.slice(0, 7);
+			}
+
+			function globalMonthOpen() {
+				return monthSelectionReady() && committedFilters.start.slice(0, 7) === businessMonth();
+			}
+
+			function assertGlobalTickets(ids, forInvoice = true) {
+				if (!monthSelectionReady()) throw new Error('Espera a que termine la consulta del mes seleccionado.');
+				if (forInvoice && !globalMonthOpen()) throw new Error('Solo se pueden facturar tickets del mes vigente.');
+				const month = committedFilters.start.slice(0, 7);
+				const valid = new Set(allTickets.filter(t => !t.outsideQuery && t.fecha.slice(0, 7) === month).map(t => t.id));
+				if (!ids.length || ids.some(id => !valid.has(id))) throw new Error('La selección contiene tickets fuera del mes consultado.');
+			}
 
 			function pageMetadata(model) {
 				const root = model.documentElement;
@@ -1146,7 +1089,7 @@
 				return { index: read('pageIndex'), size: read('pageSize'), total: read('totalCount') };
 			}
 
-			async function requestTickets(index, [desde, hasta, estado, tenant, sucursal, receptor]) {
+			async function requestTickets(index, [desde, hasta, estado, tenant, sucursal, receptor], procedure = 'autofactura.portalTickets') {
 				const query = xo.xml.createDocument('<query order_by="[@tkt]"/>').documentElement;
 				if (desde) query.setAttribute('desde', desde);
 				if (hasta) query.setAttribute('hasta', hasta);
@@ -1156,7 +1099,7 @@
 				if (sucursal) query.setAttribute('sucursal', sucursal);
 				if (receptor) query.setAttribute('receptor', receptor);
 				const params = new URLSearchParams({
-					FROM: 'autofactura.portalTickets',
+					FROM: procedure,
 					'@xml': new XMLSerializer().serializeToString(query)
 				});
 				const context = xo.xml.createDocument('<model/>');
@@ -1165,7 +1108,16 @@
 					'X-Page-Size': String(PAGE_SIZE),
 					'X-Page-Index': String(index)
 				});
-				const response = await xo.server.request.call(context, params, headers, { cache: 'no-store' });
+				let response;
+				if (procedure === '#tickets-global-mes') {
+					const url = xo.sources[procedure].source.url.clone();
+					url.searchParams.set('@xml', params.get('@xml'));
+					for (const [name, value] of headers) {
+						if (url.fn) url.searchParams.set('^' + name.toUpperCase(), value);
+						else url.settings.headers.set(name, value);
+					}
+					response = await url.request.call(context).fetch.call(context, { cache: 'no-store' });
+				} else response = await xo.server.request.call(context, params, headers, { cache: 'no-store' });
 				if (response?.documentElement?.localName !== 'model' ||
 					pageMetadata(response).index !== index || pageMetadata(response).size !== PAGE_SIZE) {
 					throw new Error('La consulta no devolvió la página de tickets solicitada.');
@@ -1173,12 +1125,72 @@
 				return response;
 			}
 
+			async function missingMonthlyProcedure(error) {
+				if (error?.status !== 404) return false;
+				let payload;
+				try {
+					payload = typeof error.json === 'function' ? await error.clone().json() : await error.json;
+				} catch { return false; }
+				const root = payload?.documentElement || error.document?.documentElement;
+				const success = root ? root.getAttribute('success') : payload?.success;
+				const message = root ? root.getAttribute('message') : payload?.message;
+				return (success === false || success === 'false') && message === "Módulo 'autofactura.portalTicketsMes' no encontrado o sin permisos.";
+			}
+
+			async function requestMonth(filters, isActive) {
+				let procedure = '#tickets-global-mes';
+				let first;
+				try {
+					first = await requestTickets(1, filters, procedure);
+				} catch (err) {
+					// Older IIS deployments may not have installed the monthly procedure yet.
+					if (!await missingMonthlyProcedure(err)) throw err;
+					procedure = 'autofactura.portalTickets';
+					first = await requestTickets(1, filters, procedure);
+				}
+				const total = pageMetadata(first).total;
+				if (!first.documentElement.hasAttributeNS(metaNamespace, 'totalCount') || !Number.isSafeInteger(total) || total < 0)
+					throw new Error('El servidor no indicó cuántos tickets hay en el mes.');
+				const seen = new Set();
+				const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+				for (let page = 1; page <= pages; page++) {
+					if (!isActive()) return null;
+					const part = page === 1 ? first : await requestTickets(page, filters, procedure);
+					if (!isActive()) return null;
+					const root = part.documentElement;
+					const rows = [...root.querySelectorAll(':scope > row')];
+					if (!root.hasAttributeNS(metaNamespace, 'totalCount') || pageMetadata(part).total !== total ||
+						root.getAttribute('desde') !== filters[0] || root.getAttribute('hasta') !== filters[1] ||
+						(procedure === '#tickets-global-mes' && root.getAttribute('proyeccion') !== 'resumen') ||
+						rows.length !== Math.min(PAGE_SIZE, total - seen.size))
+						throw new Error('El mes cambió durante la consulta. Vuelve a cargarlo.');
+					for (const row of rows) {
+						const id = row.getAttribute('id');
+						const date = ticketDate(row);
+						if (!id || seen.has(id) || date < filters[0] || date > filters[1]) throw new Error('Página duplicada o fuera del mes solicitado.');
+						seen.add(id);
+						if (root.getAttribute('proyeccion') === 'resumen') {
+							if (!hasAmounts(row))
+								throw new Error('El resumen del ticket carece de importes completos.');
+							const query = part.createElement('query');
+							for (const [key, value] of Object.entries({ id, desde: date, hasta: date, tenant: filters[3] }))
+								if (value) query.setAttribute(key, value);
+							const params = new URLSearchParams({ '@xml': new XMLSerializer().serializeToString(query), '^X-Page-Index': 1, '^X-Page-Size': 2 });
+							row.appendChild(part.createComment('#ticket-global-detalle?' + params));
+						}
+						if (page !== 1) first.documentElement.appendChild(first.importNode(row, true));
+					}
+				}
+				return first;
+			}
+
 			function replaceTickets(model, response) {
 				const root = model.documentElement;
 				const rows = [...root.querySelectorAll(':scope > row')];
+				const selectedIds = new Set(selected);
 				const archive = root.querySelector(':scope > selected-tickets') || root.appendChild(model.createElement('selected-tickets'));
 				for (const row of rows) {
-					if (selected.has(row.getAttribute('id'))) archive.appendChild(row);
+					if (clientInvoice && selectedIds.has(row.getAttribute('id'))) archive.appendChild(row);
 					else row.remove();
 				}
 				const previousSelections = new Map([...archive.children].map(row => [row.getAttribute('id'), row]));
@@ -1188,12 +1200,15 @@
 					const imported = model.importNode(row, true);
 					const previous = previousSelections.get(id);
 					if (previous) {
-						if (selected.has(id)) imported.setAttributeNS(viewNamespace, 'state:selected', 'true');
+						if (clientInvoice && selectedIds.has(id)) imported.setAttributeNS(viewNamespace, 'state:selected', 'true');
 						previous.remove();
 					}
+					if (!clientInvoice && root.getAttributeNS(viewNamespace, 'mesCompleto') === committedFilters.start.slice(0, 7) && selectedIds.has(id) && !row.getAttribute('receptor')) imported.setAttributeNS(viewNamespace, 'state:selected', 'true');
 					fragment.appendChild(imported);
 				}
-				if (!archive.children.length) archive.remove();
+				if (!clientInvoice || !archive.children.length) archive.remove();
+				if (clientInvoice) root.removeAttributeNS(viewNamespace, 'mesCompleto');
+				else root.setAttributeNS(viewNamespace, 'state:mesCompleto', committedFilters.start.slice(0, 7));
 				root.appendChild(fragment);
 				const page = pageMetadata(response);
 				root.setAttributeNS(metaNamespace, 'meta:pageIndex', page.index);
@@ -1204,16 +1219,22 @@
 			}
 
 			async function searchTickets(index = 1, force = false) {
-				if (loadingQuery) return;
+				if (loadingQuery || !isCurrent()) return;
 				const model = ticketsStore.document;
 				const filters = queryFilters();
 				const previous = appliedFilters(model.documentElement);
-				if (!force && index === pageMetadata(model).index && sameFilters(filters, previous)) return;
+				if (!clientInvoice && model.documentElement.getAttributeNS(viewNamespace, 'mesCompleto') !== filters[0].slice(0, 7)) selected.clear();
+				const sameQuery = clientInvoice
+					? !model.documentElement.hasAttributeNS(viewNamespace, 'mesCompleto') && index === pageMetadata(model).index && sameFilters(filters, previous)
+					: monthReady(model);
+				if (!force && sameQuery) return;
 				loadingQuery = true;
-				render();
+				updatePagination(model);
+				updateButtons();
+				const isActive = () => isCurrent() && ticketsStore.document === model && sameFilters(filters, queryFilters());
 				try {
-					const response = await requestTickets(index, filters);
-					if (!isCurrent() || ticketsStore.document !== model || !sameFilters(filters, queryFilters())) return;
+					const response = clientInvoice ? await requestTickets(index, filters) : await requestMonth(filters, isActive);
+					if (!response || !isActive()) return;
 					const effective = ['desde', 'hasta'].map((name, position) => response.documentElement.getAttribute(name) ?? filters[position]);
 					replaceTickets(model, response);
 					const modelRoot = model.documentElement;
@@ -1224,13 +1245,13 @@
 					modelRoot.setAttribute('sucursal', filters[4]);
 					modelRoot.setAttribute('receptor', filters[5]);
 					[committedFilters.start, committedFilters.end] = effective;
-					if (!xo.state.fgFiltersPending) {
+					if (clientInvoice && !xo.state.fgFiltersPending) {
 						$('fg-f-start').value = effective[0];
 						$('fg-f-end').value = effective[1];
 						autofactura.captureTicketFilters($('fg-sidebar'), 'fg');
 					}
 				} catch (error) {
-					if (isCurrent() && sameFilters(filters, queryFilters())) xo.dom.alert('No se pudo consultar la página de tickets. Vuelve a intentarlo.');
+					if (isCurrent() && sameFilters(filters, queryFilters())) xo.dom.alert(clientInvoice ? 'No se pudo consultar la página de tickets. Vuelve a intentarlo.' : 'No se pudo cargar el mes completo. Vuelve a aplicar los filtros.');
 					console.error('Factura Global:', error?.message || error?.status || error);
 				} finally {
 					loadingQuery = false;
@@ -1282,7 +1303,7 @@
 					stopTimer();
 					committedFilters = readFilterDraft();
 					xo.state.fgFiltersPending = false;
-					autofactura.captureTicketFilters(aside, 'fg');
+					if (clientInvoice) autofactura.captureTicketFilters(aside, 'fg');
 					applyFilters();
 					const { index } = pageMetadata(ticketsStore.document);
 					const changed = !sameFilters(queryFilters(), appliedFilters(ticketsStore.document.documentElement));
@@ -1332,6 +1353,7 @@
 						if (control.id === 'fg-f-estado' && control.value === 'No facturado') $('fg-f-receptor').value = '';
 					}
 					updateFilterIndicators();
+					updateButtons();
 					const draft = readFilterDraft();
 					xo.state.fgFiltersPending = Object.keys(draft).some(name => draft[name] !== committedFilters[name]);
 					stopTimer();
@@ -1383,6 +1405,9 @@
 					xo.dom.alert('El ticket ya no está disponible en esta página. Actualiza la consulta.');
 					return;
 				}
+				try { await hydrateTicket(source); }
+				catch (error) { if (isCurrent()) xo.dom.alert('No se pudo cargar el detalle del ticket. Vuelve a intentarlo.'); return; }
+				if (!isCurrent() || source.parentNode !== ticketsStore.document.documentElement) return;
 				const [ticket] = readTickets(model, [source]);
 				const detail = model.createElementNS(viewNamespace, 'state:ticket-detail');
 				const addAttributes = (node, attributes) => {
@@ -1462,6 +1487,10 @@
 						const ticket = allTickets.find(item => item.id == statusButton.dataset.id);
 						const modal = document.querySelector('#fg-confirm');
 						if (!ticket || !modal) return;
+						if (statusButton.dataset.action !== 'unmark' && !globalMonthOpen()) {
+							xo.dom.alert('Solo se pueden facturar tickets del mes vigente.');
+							return;
+						}
 						fg.pendingStatusTicketId = ticket.id;
 						fg.pendingStatusAction = statusButton.dataset.action || 'mark';
 						const rfc = $('fg-cfdi-rfc');
@@ -1483,6 +1512,7 @@
 
 					switch (button.id) {
 						case 'fg-btn-prefactura':
+							if (!clientInvoice && !monthSelectionReady()) return;
 							autofactura.prefactura.open(autofactura.fg.getInvoiceContext());
 							break;
 						case 'fg-btn-select-visible':
@@ -1506,7 +1536,7 @@
 							break;
 						case 'fg-btn-invoice': {
 							const modal = document.querySelector('#fg-confirm');
-							if (!modal || selected.size === 0 || (clientInvoice && selected.size !== 1)) return;
+							if (!modal || selected.size === 0 || (clientInvoice ? selected.size !== 1 : !globalMonthOpen())) return;
 							fg.pendingStatusTicketId = null;
 							fg.pendingStatusAction = null;
 							autofactura.fg.updateConfirmationMode();
@@ -1520,7 +1550,7 @@
 
 			function bind(filterAside) {
 				bindStableSelectionEvents();
-				bindStablePaginationEvents();
+				if (clientInvoice) bindStablePaginationEvents();
 				bindFilterEvents(filterAside);
 				bindStableFooterEvents();
 				root.addEventListener('change', event => {
@@ -1530,6 +1560,7 @@
 					const row = Array.from(ticketsStore.document.select('model/row')).find(row => row.getAttribute('id') === id);
 					if (!row) return;
 					row.setAttribute('fp', input.value);
+					if (!clientInvoice) row.setAttributeNS(viewNamespace, 'state:formaPago', input.value);
 					$('fg-ticket-table').render().catch(error => console.error('Factura Global:', error));
 				}, { signal });
 			}
@@ -1572,6 +1603,7 @@
 					render();
 				},
 				getInvoiceContext: () => ({
+					storeKey, prepareTickets: clientInvoice ? null : ids => prepareGlobalTickets(ids, false),
 					selectedIds: [...selected],
 					selectedTickets: [...selected]
 						.map(id => allTickets.find(ticket => ticket.id == id))
@@ -1594,8 +1626,8 @@
 				const filterAside = await fgFiltersReady;
 				if (!isCurrent() || !filterAside?.isConnected) return;
 				moveConfirmModalToBody();
-				attachShellFooter();
 				attachHeaderPagination();
+				if (!clientInvoice) mountMonth(filterAside);
 				function syncTickets(model) {
 					model.documentElement.setAttributeNS(viewNamespace, 'state:modo', clientInvoice ? 'cliente' : 'global');
 					if (clientInvoice && selected.size > 1) selected.clear();
@@ -1610,12 +1642,14 @@
 					populateBranchFilter(branch);
 					autofactura.restoreTicketFilters(aside, 'fg');
 					populateRecipientFilter(receptor);
+					if (!clientInvoice) setMonth(model.documentElement.getAttributeNS(viewNamespace, 'mesCompleto') || businessMonth());
 					if ($('fg-f-receptor').value && $('fg-f-estado').value === 'No facturado') $('fg-f-estado').value = 'Facturado';
 					committedFilters = readFilterDraft();
 					xo.state.fgFiltersPending = false;
 					xo.state.fgFilterSeconds = null;
 					applyFilters();
-					if (!sameFilters(queryFilters(), appliedFilters(model.documentElement))) searchTickets();
+					if (!clientInvoice || model.documentElement.hasAttributeNS(viewNamespace, 'mesCompleto') ||
+						!sameFilters(queryFilters(), appliedFilters(model.documentElement))) searchTickets();
 				}
 
 				await ticketsStore.ready;

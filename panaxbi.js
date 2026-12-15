@@ -89,7 +89,7 @@ xo.listener.on(`fetch::model[*[@xsi:type="dimension"]]`, function ({ document })
 //})
 
 xo.listener.on(['beforeFetch::?FROM=^PanaxBI.#server:request'], async function ({ request }) {
-    if (xo.manifest.site.seedLoading && request.target === xo.stores.seed?.document) return;
+    if (request.target === xo.stores.active?.document) return;
     let trackers = request.trackers;
     for (let tracker of trackers) {
         tracker.remove()
@@ -109,7 +109,7 @@ xo.listener.on(['transform'], ({ result }) => {
 })
 
 xo.listener.on('progress', function ({ percent }) {
-    if (percent >= 100) {
+    if (percent >= 100 && !this.closest?.('.xo-seed-loading')) {
         this.remove()
     }
 })
@@ -122,7 +122,7 @@ xo.listener.on(`remove::[role=alert]`, function () {
     }
 })
 
-function createToast({ header, body }) {
+function createToast({ header, body, urgent = false }) {
     const toast = document.createElement('div');
     toast.innerHTML = `
         <div class="toast show position-fixed bottom-0 end-0 m-3" style="z-index: 9999;">
@@ -133,16 +133,72 @@ function createToast({ header, body }) {
             <div class="toast-body">${body}</div>
         </div>
     `;
+    if (urgent) {
+        const notice = toast.firstElementChild;
+        notice.setAttribute('role', 'alert');
+        notice.setAttribute('aria-atomic', 'true');
+        notice.classList.add('border-danger');
+        const close = notice.querySelector('.btn-close');
+        close.setAttribute('aria-label', 'Cerrar aviso');
+        close.addEventListener('click', () => toast.remove());
+    }
     document.body.appendChild(toast);
     return toast;
 }
 
+let unavailableServerToast;
+const unavailableStatuses = new Set([502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530]);
+
+function isAutofacturaServer(url) {
+    const server = xover.session.server;
+    if (!server || !url) return false;
+    const endpoint = URL.parse(url, location.href);
+    const backend = URL.parse(server, location.href);
+    return !!endpoint && !!backend && endpoint.origin === backend.origin &&
+        (backend.origin !== location.origin || /\/(?:request|login|logout)\.asp$/i.test(endpoint.pathname));
+}
+
+window.addEventListener('xover-initialization-error', () => {
+    const hint = document.querySelector('#autofactura-login-view .preparing-delay');
+    if (hint) {
+        hint.classList.remove('preparing-delay');
+        hint.textContent = 'No se pudo iniciar Autofactura. Pulsa Reintentar.';
+    }
+});
+
+function notifyUnavailableServer(url) {
+    if (!isAutofacturaServer(url)) return;
+    if (!document.body) {
+        document.addEventListener('DOMContentLoaded', () => notifyUnavailableServer(url), { once: true });
+        return;
+    }
+    if (unavailableServerToast?.isConnected) return;
+    unavailableServerToast = createToast({
+        header: 'Servidor de Autofactura no disponible',
+        body: 'No pudimos conectar con el servidor. Vuelve a intentarlo en unos minutos.',
+        urgent: true
+    });
+}
+
+xover.listener.on('failure', function ({ url, request, response, error, statusCodes }) {
+    const endpoint = url || request?.url;
+    if (!isAutofacturaServer(endpoint) || request?.controller?.signal.aborted) return;
+    const status = response?.status;
+    const connectionFailed = !response && error?.name === 'NetworkError';
+    if (!connectionFailed && !unavailableStatuses.has(status)) return;
+    if (status && statusCodes && !statusCodes.ignored.includes(status)) statusCodes.ignored.push(status);
+    notifyUnavailableServer(endpoint);
+}, { priority: 1 });
+
 xover.listener.on('NetworkError', function ({ url }) {
-    createToast({
-        header: "Error de conexión"
-        , body: `No se pudo acceder al servidor ${url.host}`
-    })
-})
+    notifyUnavailableServer(url);
+});
+
+xover.listener.on('success', function ({ url, request, response }) {
+    if (!response?.ok || response.storeKey || !isAutofacturaServer(url || request?.url)) return;
+    unavailableServerToast?.remove();
+    unavailableServerToast = null;
+});
 
 xo.listener.on(`versionChange`, function (onAccept) {
     const toast = createToast({

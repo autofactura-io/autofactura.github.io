@@ -1,7 +1,6 @@
 {
 	"site": {
-		"app": "Autofactura",
-		"seedLoading": "loading.xslt?v=20261130_1"
+		"app": "Autofactura"
 	},
 	"server": {
 		"request": "${xover.session.server}/request.asp",
@@ -30,38 +29,41 @@
 			}
 		},
 		"#": "#shell",
-		"#shell": "portal-shell.xml?v=20261130_4",
-		"#login": "login.xml",
+		"#shell": "shell.xml",
+		"#login": "login.xml?v=20261205_login_center",
 		"#loading": true,
 		"#settings": "settings.xml",
-		"px-daterange": "widgets/daterange.xhtml?v=20261126_7",
+		"px-daterange": "widgets/daterange.xhtml?v=6073228.2",
 		"px-combobox": "widgets/combobox.xhtml",
 		"px-printer": "widgets/printer.xhtml",
-		"px-refresh": "widgets/refresh_button.xhtml?v=20261126_7",
+		"autofactura-filters": "autofactura/components/autofactura-filters.xhtml?v=20261126_6",
+		"px-refresh": "widgets/refresh_button.xhtml?v=20261123_6",
 		"px-to-excel": "widgets/excel_button.xhtml",
 		"px-loader": "widgets/loader.xhtml",
 		"google-chart": "widgets/google-chart.xhtml",
 		"#menu": "menus.xml",
 		"#globalization": [ "assets/globalization/headerText.${xo.session.locale.split('-').shift()}.resx", "assets/globalization/headerText.resx" ],
-		"#sitemap": "autofactura-sitemap.xml?v=20261126_7",
-		"/widgets/page_navbar.xslt": "/page_navbar.xslt?v=20261127_4",
-		"/reportes/portal_operacion_nav.xslt": "/reportes/portal_reportes_nav.xslt?v=20261130_4",
-		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_2",
-		"/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_2",
-		"/widgets/sitemap.xslt": "/sitemap.xslt",
-		"#factura_global": "factura_global.xml?v=20261126_7",
-		"#factura_cliente": "factura_cliente.xml?v=20261126_7",
-		"#consulta_facturas": "consulta_facturas.xml?v=20261130_1",
+		"#sitemap": "sitemap.xml?v=20261123_1",
+		"/widgets/page_navbar.xslt": "/page_navbar.xslt?v=20261130_trackers",
+		"/widgets/page_controls.xslt": "/reportes/portal_page_controls.xslt?v=20261130_month_switch",
+		"/widgets/sitemap.xslt": "/sitemap.xslt?v=20261130_aux3",
+		"#factura_global": "factura_global.xml?v=20261129_1",
+		"#factura_cliente": "factura_cliente.xml?v=20261129_1",
+		"#consulta_facturas": "consulta_facturas.xml?v=20261130_loading_labels",
 		"#ventas": "ventas-mensuales.xml?v=20261203_periodos_sql",
-		"autofactura-filters": "autofactura/components/autofactura-filters.xhtml?v=20261130_3",
 		"#impuestos": "impuestos_scoped.html",
-		"#concentrador": "concentrador_scoped.html?v=20261126_7",
-		"#prefactura": "prefactura.xml",
+		"#concentrador": "concentrador_scoped.html?v=20261123_10",
+		"#prefactura": "prefactura.xml?v=20261129_1",
 		"#resumen_descarga_cfdi": {
 			"server:request": { "FROM": "[DescargaMasiva].[reporteDescargaCFDI]" }
 		},
 		"excel-selection": "widgets/excel-selection.xhtml",
 		"value-filter": "widgets/value-filter.xhtml",
+		"#ventas-dia-historica": { "server:request": {"FROM": "autofactura.portalVentasHistorica"} },
+		"#ventas-dia-tickets": { "server:request": {"FROM": "autofactura.portalTickets"} },
+		"#facturas-global-vista": "factura-global-vista.xml",
+		"#tickets-global-mes": { "server:request": {"FROM": "autofactura.portalTicketsMes", "^X-Page-Size": "50", "^X-Page-Index": "1", "@xml": "<query periodo=\"actual\" order_by=\"[@tkt]\"/>"} },
+		"#ticket-global-detalle": { "server:request": {"FROM": "autofactura.portalTickets"} },
 		"#facturas": {
 			"server:request": {
 				"FROM": "autofactura.portalTickets",
@@ -70,8 +72,6 @@
 				"@xml": "<query periodo=\"actual\" order_by=\"[@tkt]\" />"
 			}
 		},
-		"#ventas-dia-historica": { "server:request": {"FROM": "autofactura.portalVentasHistorica"} },
-		"#ventas-dia-tickets": { "server:request": {"FROM": "autofactura.portalTickets"} },
 		"#tax_rules": {
 			"server:request": {
 				"FROM": "autofactura.product_tax_rules",
@@ -90,7 +90,7 @@
 		}
 	},
 	"start": [
-		"loading.xslt?v=20261130_1",
+		"loading.xslt?v=20261130_icon",
 		"px-combobox",
 		"px-daterange",
 		"px-printer",
@@ -110,10 +110,9 @@
 			}
 		},
 		"#factura_global": { "target": "@#shell main", "cache": "no-store" },
-		"#ventas": { "target": "@#shell main", "cache": "no-store" },
 		"#factura_cliente": { "target": "@#shell main", "cache": "no-store" },
 		"#consulta_facturas": { "target": "@#shell main", "cache": "no-store" },
-		"~/portal-shell.xslt||~/sales-navbar.xslt||~/reportes/portal_operacion_nav.xslt||~/reportes/portal_reportes_nav.xslt": { "cache": "reload" },
+		"#ventas": { "target": "@#shell main", "cache": "no-store" },
 		"~/reportes/portal_operacion_reportes.xslt": { "cache": "reload" },
 		"~/reportes/portal_ventas_hojas_conciliadas.xslt": { "cache": "reload" },
 		"~/factura_global.xslt": { "cache": "reload" },
@@ -128,6 +127,10 @@
 		},
 		"#server:login": { "resumable": false, "rejectCodes": 400, "authentication": false, "cache": "no-store" },
 		"#server:logout": { "resumable": false, "authentication": false, "cache": "no-store", "headers": { "Accept": "application/json" } },
+		"#ventas-dia-historica": { "cache": "no-store", "headers": { "Accept": "application/xml, text/xml" } },
+		"#ventas-dia-tickets": { "cache": "no-store", "headers": { "Accept": "application/xml, text/xml" } },
+		"#tickets-global-mes": { "cache": "no-store", "headers": { "Accept": "application/xml, text/xml" } },
+		"#ticket-global-detalle": { "cache": "no-store", "headers": { "Accept": "application/xml, text/xml" } },
 		"#facturas": {
 			"cache": "no-store",
 			"headers": { "Accept": "application/xml, text/xml" }

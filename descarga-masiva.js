@@ -5,7 +5,29 @@ function sesionAutofacturaAutorizada() {
     return xo.session.status === 'authorized' && Boolean(xo.session.authorization);
 }
 
+const accesoVentasHistorica = 'historica_ventas';
+const cuentaVentasHistorica = 'aux3@delgadilloconsultores.com';
+
+function soloVentasHistorica() {
+    const user = String(xo.session.user_login || '').trim().toLowerCase();
+    // Existing Basic sessions may predate the profile in the login response.
+    return sesionAutofacturaAutorizada() && (user === cuentaVentasHistorica ||
+        (Boolean(user) && xo.session.autofactura_access === accesoVentasHistorica &&
+            String(xo.session.autofactura_access_user || '').trim().toLowerCase() === user));
+}
+
+function sincronizarAccesoAutofactura() {
+    if (soloVentasHistorica()) {
+        xo.session.autofactura_access = accesoVentasHistorica;
+        xo.session.autofactura_access_user = xo.session.user_login;
+    } else {
+        delete xo.session.autofactura_access;
+        delete xo.session.autofactura_access_user;
+    }
+}
+
 function rutaInicialAutofactura() {
+    if (soloVentasHistorica()) return '#ventas';
     if (String(xo.session.user_login || '').trim().toLowerCase() === 'mayorga') {
         return '#resumen_descarga_cfdi';
     }
@@ -18,7 +40,7 @@ function esRutaAutofactura(hash) {
 
 function fijarRutaAutofactura(ruta, entradaPredeterminada = false) {
     const url = entradaPredeterminada ? location.pathname + location.search : ruta;
-    const seed = entradaPredeterminada ? '#' : ruta;
+    const seed = entradaPredeterminada && ruta !== '#login' ? '#' : ruta;
     history.replaceState({ ...history.state, seed, active: ruta }, '', url);
 }
 
@@ -44,7 +66,7 @@ function alternarSuperficieAutofactura(autorizada) {
 
 function prepararRutaDeAccesoAutofactura() {
     if (esRutaAutofactura(location.hash)) rutaPendienteAutofactura = location.hash;
-    fijarRutaAutofactura('#', true);
+    fijarRutaAutofactura('#login', true);
 }
 
 function prepararAccesoAutofactura() {
@@ -60,7 +82,7 @@ function elegirRutaAutofactura() {
         return tag !== '#resumen_descarga_cfdi'
             && xo.manifest.settings[tag]?.target === '@#shell main';
     };
-    return inicio === '#resumen_descarga_cfdi' ? inicio
+    return inicio === '#resumen_descarga_cfdi' || soloVentasHistorica() ? inicio
         : [location.hash, rutaPendienteAutofactura].find(puedeRestaurar) || inicio;
 }
 
@@ -75,7 +97,8 @@ async function montarAutofactura() {
     }
     if (!sesionAutofacturaAutorizada()) return;
 
-    const entradaPredeterminada = !esRutaAutofactura(location.hash) && !rutaPendienteAutofactura;
+    sincronizarAccesoAutofactura();
+    const entradaPredeterminada = !soloVentasHistorica() && !esRutaAutofactura(location.hash) && !rutaPendienteAutofactura;
     const ruta = elegirRutaAutofactura();
     rutaPendienteAutofactura = undefined;
     const montarShell = document.getElementById('autofactura-app')?.hidden || !document.querySelector('#shell main');
@@ -88,6 +111,7 @@ async function montarAutofactura() {
 
 
 async function iniciarSesionAutofactura(form) {
+    if (xo.session.status === 'authorizing') return;
     const message = form.querySelector('[role="alert"]');
     const button = form.querySelector('button[type="submit"]');
     message.textContent = '';
@@ -114,6 +138,35 @@ async function mostrarAccesoAutofactura() {
     await xo.stores['#login'].render();
 }
 
+function restringirRutaHistorica() {
+    const tag = location.hash.split('?')[0];
+    if (soloVentasHistorica() && !['#ventas', '#login', '#logout'].includes(tag)) {
+        fijarRutaAutofactura('#ventas');
+        return true;
+    }
+}
+
+for (const name of ['hashchange', 'popstate']) {
+    window.addEventListener(name, restringirRutaHistorica, true);
+}
+window.addEventListener('beforeHashChange', event => {
+    const tag = event.detail?.[0]?.split('?')[0];
+    if (soloVentasHistorica() && tag && !['#ventas', '#login', '#logout'].includes(tag)) event.preventDefault();
+});
+window.addEventListener('beforeRender', event => {
+    const { element, tag: route } = event.detail ?? {};
+    if (element?.localName === 'html' && element.querySelector('#autofactura-access')) {
+        event.preventDefault();
+        return;
+    }
+    const tag = route?.split('?')[0];
+    if (soloVentasHistorica() && tag !== '#ventas' &&
+        xo.manifest.settings[tag]?.target === '@#shell main') {
+        event.preventDefault();
+        restringirRutaHistorica();
+    }
+});
+
 xo.listener.on('beforeRender::#shell', function ({ event }) {
     if (!sesionAutofacturaAutorizada()) event.preventDefault();
 });
@@ -131,11 +184,23 @@ xo.listener.on('xover-initialized', function () {
     const mount = sesionAutofacturaAutorizada() ? iniciarAutofactura : mostrarAccesoAutofactura;
     return mount().catch(error => console.error('Autofactura:', error?.status || error?.name));
 });
-xo.listener.on('login', function () {
+xo.listener.on('login', function ({ response, return_value } = {}) {
+    const server = 'https://server.autofactura.io/login.asp';
+    const endpoint = response?.ok && response.url ? new URL(response.url) : null;
+    if (endpoint && endpoint.origin + endpoint.pathname === server &&
+        return_value?.user_login === xo.session.user_login && return_value?.autofactura_access === accesoVentasHistorica) {
+        xo.session.autofactura_access = accesoVentasHistorica;
+        xo.session.autofactura_access_user = xo.session.user_login;
+    }
+    sincronizarAccesoAutofactura();
     // XOver actualiza la autorización de Basic al terminar el evento de login.
     setTimeout(() => iniciarAutofactura().catch(error => console.error('Autofactura:', error?.status || error?.name)), 0);
 });
-xo.listener.on('logout', mostrarAccesoAutofactura);
+xo.listener.on('logout', function () {
+    delete xo.session.autofactura_access;
+    delete xo.session.autofactura_access_user;
+    return mostrarAccesoAutofactura();
+});
 
 
 function mostrarDetalleSolicitud(solicitudId) {
