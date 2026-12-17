@@ -1,0 +1,5 @@
+<tutorial titulo="Práctica de nómina" modo="examen">
+  <pregunta marca="generar-nomina" titulo="Nueva quincena" explicacion="Generar nómina abre el asistente.">¿Dónde iniciarías la preparación de una nueva quincena?</pregunta>
+  <pregunta id="nomina-refresh" titulo="Actualizar información" explicacion="Actualizar solicita de nuevo los datos del servidor.">¿Dónde volverías a consultar los datos de esta pantalla?</pregunta>
+  <pregunta etiqueta="Imprimir" titulo="Impresión" explicacion="Esta herramienta abre la impresión de la vista actual.">¿Dónde imprimirías la vista actual?</pregunta>
+</tutorial>

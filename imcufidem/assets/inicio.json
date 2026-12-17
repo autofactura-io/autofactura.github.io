@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "#": "#login"
+  },
+  "start": [
+    "#login",
+    "px-printer",
+    "px-refresh",
+    "px-combobox",
+    "px-to-excel",
+    "px-tutorial",
+    "px-loteador"
+  ]
+}

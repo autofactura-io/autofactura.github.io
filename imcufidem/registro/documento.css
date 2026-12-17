@@ -1,0 +1,32 @@
+#registro-emisor [hidden]{display:none!important}
+#registro-emisor .campo-registro{min-width:0}
+#registro-emisor .registro-campos:has(.registro-archivo){align-items:start}
+#registro-emisor .registro-archivo{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 9px;align-items:center;cursor:pointer}
+.registro-archivo>span:first-child{grid-column:1/-1}
+#registro-emisor #registro-pdf{position:absolute;inset:0;opacity:0;height:100%;width:100%;cursor:pointer;margin:0}
+.registro-archivo:focus-within{outline:2px solid #3980be;outline-offset:3px;border-radius:5px}
+.archivo-boton{padding:10px;border:1px dashed #719ccc;background:#eef6ff;border-radius:7px;color:#174e88}
+.registro-archivo:hover .archivo-boton{background:#ddeeff}
+#registro-fichero{overflow-wrap:anywhere;font-size:13px;font-weight:400;color:#415d7c}
+#registro-soltar{position:fixed;inset:12px;display:grid;place-items:center;z-index:9999;pointer-events:none;background:#eff7ffef;color:#154e87;border:3px dashed #3376ba;border-radius:18px;text-align:center;font-size:1.3rem;font-weight:600}
+#registro-regimenes{position:relative;min-width:0}
+#registro-regimenes .fiscal-combo{display:block;width:100%;position:relative;background:white;border-radius:7px;border:1px solid #b6cbe0;margin-top:6px}
+.fiscal-combo:focus-within{outline:2px solid #3980be;z-index:20}
+#registro-regimenes [part=toggler]{border:none;margin:0;align-items:center;width:100%;min-height:40px}
+#registro-regimenes .input-group{min-width:0!important;width:100%}
+#registro-regimenes [part=search]{font:inherit;color:#1b416f;margin:0;width:100%;min-height:40px;box-shadow:none;outline:none}
+#registro-regimenes [part=dropdown]{display:none;position:absolute!important;top:100%!important;transform:none!important;margin:0;padding:0;list-style:none;z-index:1090}
+#registro-regimenes [part=dropdown].show{display:block}
+#registro-regimenes [part=select]{display:block;height:8rem;width:100%;background:white;padding:4px;margin:0;color:#172f50}
+#registro-regimenes option{padding:6px 10px;white-space:normal;overflow-wrap:anywhere}
+#registro-regimenes [part=toggler]::after{content:"";display:block;position:absolute;left:auto;right:16px;top:calc(50% - 5px);width:8px;height:8px;border:solid #174e88!important;border-width:0 2px 2px 0!important;transform:rotate(45deg);scale:1;pointer-events:none}
+#registro-regimenes [part=search]{text-overflow:ellipsis}
+#registro-regimenes [part=select]{height:clamp(10rem,26vh,15rem)}
+#registro-opciones:not(:empty){display:block;font-size:13px;color:#23568c;margin-top:6px}
+#registro-regimenes option:is(.hidden,.clear-option,.option-divider){display:none!important}
+#registro-regimenes option:is(:hover,:checked,.active){background:#205893;color:white}
+
+#registro-error:not(:empty){padding:.75rem 1rem;border-left:3px solid #b45309;background:#fff5e4;color:#803800;border-radius:4px}
+#registro-emisor[aria-busy=true] #registro-error:not(:empty){color:#17457b;background:#edf5ff;border-color:#2464a3}
+#registro-emisor button[aria-busy=true]{cursor:progress}
+#registro-resultado:not([hidden]){background:#e2f6ee;border-color:#18744b;color:#115637;font-weight:600}

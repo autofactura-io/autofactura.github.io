@@ -1,0 +1,5 @@
+<tutorial titulo="Herramientas de Autofactura">
+  <paso etiqueta="Abrir navegación" titulo="Cambia de módulo">Aquí puedes abrir Nómina, Colaboradores y los demás módulos.</paso>
+  <paso id="nomina-refresh" titulo="Consulta los datos">Actualiza la información de la vista actual.</paso>
+  <paso etiqueta="Imprimir" titulo="Imprime la vista">Abre la vista de impresión cuando termines la revisión.</paso>
+</tutorial>

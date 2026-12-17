@@ -1,0 +1,35 @@
+#jornadas .jt,#jornadas nav,#jrevision .jt{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+#jornadas .jt{margin-bottom:12px}
+#jornadas nav{margin-right:auto;gap:0}
+#jornadas nav button{border-radius:0}
+#jornadas button[aria-pressed=true]{background:#174b83;color:white}
+#jornadas .metrics{gap:8px;margin-bottom:10px}
+#jornadas .metrics>div{padding:10px 16px}
+#jornadas .jtabla{overflow:auto;background:white;max-height:58dvh;border:1px solid var(--line);border-radius:8px}
+#jornadas table,#jrevision table{width:100%;font-variant-numeric:tabular-nums;font-size:13px;border-collapse:separate;border-spacing:0}
+#jornadas caption{caption-side:top;padding:10px;color:#33587a;font-weight:600}
+#jornadas :is(td,th),#jrevision :is(td,th){padding:9px;border-bottom:1px solid #dce5ee;text-align:left;white-space:nowrap}
+#jornadas td.wrap{white-space:normal;min-width:190px;max-width:300px}
+#jornadas tr:hover td{background:#eef6ff}
+#jornadas td button{color:#145999;text-decoration:underline}
+#jornadas td[data-estado=Pendiente]{color:#854100;background:#fff3d7}
+#jornadas td[data-estado=Revisada]{color:#126049;background:#e1f7ee}
+#jornadas :is(#jnota,#jmensaje){margin:10px 0;font-size:13px}
+#jrevision{width:min(620px,96vw);max-width:96vw;max-height:92dvh;overflow:auto;color:#172e4d}
+#jrevision::backdrop{background:#11284588}
+#jrevision form{gap:10px}
+#jrevision .jt>*{flex:1;min-width:140px}
+#jrevision :is(input,select){min-width:0;width:100%}
+#jrevision textarea{padding:8px;border:1px solid #bfcede;border-radius:6px}
+#jrevision p{margin:8px 0;overflow-wrap:anywhere}
+#jrevision [role=alert]{color:#942414}
+@media print{
+@page jornadas{size:landscape;margin:9mm}
+body:has(#jornadas){page:jornadas;background:white}
+#shell:has(#jornadas)>:not(main),#jornadas .jt,#jornadas .jaccion,#jornadas .metrics{display:none!important}
+#contenido #jornadas header{display:block}
+#jornadas .jtabla{max-height:none;overflow:visible;border:0}
+#jornadas table{font-size:9pt;table-layout:auto}
+#jornadas :is(td,th),#jornadas td.wrap{white-space:normal;min-width:0;padding:3px;position:static}
+#jornadas tr{break-inside:avoid}
+}

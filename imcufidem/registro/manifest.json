@@ -1,0 +1,51 @@
+{
+  "server": {
+    "registros": "https://server.autofactura.io/imcufidem/registro/consulta.asp",
+    "solicitar": "POST https://server.autofactura.io/imcufidem/registro/solicitud.asp"
+  },
+  "sources": {
+    "#registro": "/imcufidem/registro/registro.xml?v=2026121616",
+    "#registros": {
+      "server:registros": {}
+    },
+    "#": "#registro",
+    "px-combobox": "/imcufidem/widgets/combobox.xhtml"
+  },
+  "settings": {
+    "#registro": {
+      "cache": "no-store",
+      "hash": ""
+    },
+    "#registros": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/registro/guardados.xslt?v=2026121619",
+          "target": "#registro-guardados"
+        }
+      ]
+    },
+    "#server:registros": {
+      "cache": "no-store",
+      "credentials": "omit",
+      "rejectCodes": 400,
+      "headers": {
+        "Accept": "application/xml",
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:solicitar": {
+      "cache": "no-store",
+      "credentials": "omit",
+      "rejectCodes": 400,
+      "headers": {
+        "Accept": "application/xml",
+        "Content-Type": "application/xml; charset=utf-8",
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    }
+  },
+  "start": [
+    "px-combobox"
+  ]
+}

@@ -1,0 +1,5 @@
+<tutorial titulo="Práctica de navegación" modo="examen">
+  <pregunta etiqueta="Abrir navegación" titulo="Navegación">¿Dónde cambiarías de módulo?</pregunta>
+  <pregunta id="nomina-refresh" titulo="Datos">¿Dónde consultarías de nuevo los datos?</pregunta>
+  <pregunta etiqueta="Imprimir" titulo="Impresión">¿Dónde imprimirías esta vista?</pregunta>
+</tutorial>

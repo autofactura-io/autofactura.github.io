@@ -1,0 +1,445 @@
+{
+  "site": {
+    "app": "IMCUFIDEM"
+  },
+  "server": {
+    "consultar": "https://server.autofactura.io/imcufidem/consulta.asp",
+    "guardar": "POST https://server.autofactura.io/imcufidem/guardar.asp",
+    "login": "POST https://server.autofactura.io/imcufidem/login.asp",
+    "salir": "POST https://server.autofactura.io/imcufidem/logout.asp",
+    "personal": "https://server.autofactura.io/imcufidem/personal.asp",
+    "guardarPersonal": "POST https://server.autofactura.io/imcufidem/personal-guardar.asp",
+    "asistencia": "https://server.autofactura.io/imcufidem/asistencia.asp",
+    "guardarAsistencia": "POST https://server.autofactura.io/imcufidem/asistencia-guardar.asp",
+    "emisores": "https://server.autofactura.io/imcufidem/emisores.asp",
+    "guardarEmisor": "POST https://server.autofactura.io/imcufidem/emisores-guardar.asp",
+    "tutoriales": "https://server.autofactura.io/imcufidem/tutoriales.asp",
+    "jornadas": "https://server.autofactura.io/imcufidem/jornadas.asp",
+    "guardarJornada": "POST https://server.autofactura.io/imcufidem/jornadas-guardar.asp",
+    "registrarEmisor": "POST https://server.autofactura.io/imcufidem/emisores-registro.asp",
+    "session": "https://server.autofactura.io/imcufidem/session.asp"
+  },
+  "sources": {
+    "#login": "/imcufidem/assets/acceso.xml",
+    "#shell": "/imcufidem/assets/portal.xml",
+    "#sitemap": "/imcufidem/assets/menu.xml?v=2026121609",
+    "#menu": "/imcufidem/assets/herramientas.xml",
+    "px-printer": "/imcufidem/widgets/printer.xhtml",
+    "px-refresh": "/imcufidem/widgets/refresh_button.xhtml?v=2026121501",
+    "px-to-excel": "/imcufidem/widgets/excel_button.xhtml",
+    "px-combobox": "/imcufidem/widgets/combobox.xhtml",
+    "px-tutorial": "/imcufidem/widgets/tutorial.xhtml?v=2026121509",
+    "#personal": {
+      "server:personal": {}
+    },
+    "px-loteador": "/imcufidem/widgets/loteador.xhtml",
+    "#emisores": {
+      "server:emisores": {}
+    },
+    "#tutoriales": {
+      "server:tutoriales": {}
+    },
+    "#nomina": {
+      "server:consultar": {}
+    },
+    "#recibos": {
+      "server:consultar": {}
+    },
+    "#plazas": {
+      "server:consultar": {}
+    },
+    "#fump": {
+      "server:consultar": {}
+    },
+    "#organigrama": {
+      "server:consultar": {}
+    },
+    "#puestos": {
+      "server:personal": {}
+    },
+    "#departamentos": {
+      "server:personal": {}
+    },
+    "#catalogos": {
+      "server:personal": {}
+    },
+    "#lugares": {
+      "server:asistencia": {}
+    },
+    "#horarios": {
+      "server:asistencia": {}
+    },
+    "#programacion": {
+      "server:asistencia": {}
+    },
+    "#relojes": {
+      "server:asistencia": {}
+    },
+    "#vinculos": {
+      "server:asistencia": {}
+    },
+    "#jornadas": {
+      "server:jornadas": {}
+    }
+  },
+  "settings": {
+    "~.asp": {
+      "resumable": false,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": false,
+      "credentials": "omit"
+    },
+    "#server:login": {
+      "resumable": false,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": false,
+      "credentials": "omit"
+    },
+    "#server:consultar": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:guardar": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:salir": {
+      "resumable": false,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": false,
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#login": {
+      "cache": "no-store"
+    },
+    "#shell": {
+      "cache": "no-store",
+      "hash": ""
+    },
+    "~.xslt": {
+      "cache": "no-store"
+    },
+    "#sitemap": {
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/menu.xslt?v=2026121609",
+          "target": "@#shell #sitemap"
+        }
+      ],
+      "cache": "no-store"
+    },
+    "#menu": {
+      "cache": "no-store"
+    },
+    "#server:personal": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:guardarPersonal": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#personal": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/personal.xslt",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#server:asistencia": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:guardarAsistencia": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:emisores": {
+      "resumable": [
+        401
+      ],
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:guardarEmisor": {
+      "resumable": [
+        401
+      ],
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#emisores": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/emisores.xslt?v=2026121616",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#tutoriales": {
+      "cache": "no-store",
+      "hash": ""
+    },
+    "#server:tutoriales": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#nomina": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/datos.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#recibos": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/datos.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#plazas": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/datos.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#fump": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/datos.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#organigrama": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/datos.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#puestos": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/personal.xslt",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#departamentos": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/personal.xslt",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#catalogos": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/personal.xslt",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#lugares": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/asistencia.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#horarios": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/asistencia.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#programacion": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/asistencia.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#relojes": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/asistencia.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#vinculos": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/asistencia.xslt?v=2026121609",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#server:jornadas": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:guardarJornada": {
+      "resumable": true,
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#jornadas": {
+      "cache": "no-store",
+      "stylesheets": [
+        {
+          "href": "/imcufidem/assets/jornadas.xslt",
+          "target": "@#shell main"
+        }
+      ]
+    },
+    "#server:registrarEmisor": {
+      "resumable": [
+        401
+      ],
+      "cache": "no-store",
+      "rejectCodes": 400,
+      "authentication": "#login",
+      "credentials": "omit",
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      }
+    },
+    "#server:registros": {
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      },
+      "authentication": "#login",
+      "resumable": [
+        401
+      ]
+    },
+    "#server:solicitar": {
+      "headers": {
+        "Authorization": "${xo.session.authorization || ''}"
+      },
+      "authentication": "#login",
+      "resumable": [
+        401
+      ]
+    },
+    "#server:session": {
+      "cache": "no-store",
+      "credentials": "omit",
+      "rejectCodes": 400,
+      "headers": {
+        "Accept": "application/xml",
+        "Authorization": "${xo.session.authorization || ''}"
+      },
+      "authentication": "#login",
+      "resumable": true
+    }
+  },
+  "start": [
+    {
+      "server:session": {},
+      "@settings": {
+        "resumable": true,
+        "authentication": "#login"
+      }
+    }
+  ]
+}

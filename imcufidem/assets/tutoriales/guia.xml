@@ -1,0 +1,15 @@
+<tutorial titulo="Preparar la quincena">
+  <paso marca="generar-nomina" avanzar="click" titulo="Abre el asistente">Pulsa Generar nómina. La preparación comienza con la selección del periodo.</paso>
+  <paso titulo="Periodo y pago">
+    <subpaso id="q-mes" titulo="Selecciona el mes">Elige el mes y el año. Si la nómina ya existe, el asistente permite consultarla.</subpaso>
+    <subpaso nombre="quincena" titulo="Elige la quincena">La primera abarca del 1 al 15. La segunda empieza el 16 y termina el último día del mes.</subpaso>
+    <subpaso etiqueta="Fecha de pago propuesta" titulo="Comprueba la fecha de pago">Puedes ajustar la fecha propuesta antes de revisar la plantilla.</subpaso>
+  </paso>
+  <paso coincide="Revisar colaboradores" avanzar="click" titulo="Revisa a quién incluir">Pulsa Revisar colaboradores. Si el periodo ya existe, elige una quincena nueva o cierra la guía para consultarlo.</paso>
+  <paso titulo="Personal y conceptos">
+    <subpaso etiqueta="Buscar colaborador" titulo="Busca en la plantilla">Filtra por nombre, número, puesto o departamento. El filtro conserva la selección.</subpaso>
+    <subpaso etiqueta="Marcar todos los visibles" titulo="Comprueba las marcas">Esta casilla cambia únicamente las filas visibles. Revisa las altas y bajas parciales.</subpaso>
+    <subpaso etiqueta="Referencia para el borrador" titulo="Revisa la referencia">Puedes buscar una quincena ordinaria o capturar desde cero.</subpaso>
+  </paso>
+  <paso coincide="Preparar borrador" titulo="Prepara el borrador">Aquí puedes revisar y ajustar los conceptos antes de descargar el XML. Finalizar la guía no genera pagos.</paso>
+</tutorial>

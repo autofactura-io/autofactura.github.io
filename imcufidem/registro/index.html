@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="form-action 'none'; object-src 'none'; connect-src 'self' blob: https://server.autofactura.io https://accounts.google.com">
+  <base href="/imcufidem/">
+  <meta name="google-signin-client_id" content="343742298482-3lr3vaec4gef5p57cve4p85un4mg50a9.apps.googleusercontent.com"/>
+  <title>Registro de instituciones · Autofactura</title>
+  <link rel="icon" href="/imcufidem/assets/autofactura-favicon.png">
+  <link rel="stylesheet" href="/imcufidem/registro/registro.css?v=2026121616">
+  <link rel="xover-manifest" href="/imcufidem/assets/manifest.json?v=2026121619">
+  <link rel="xover-manifest" href="/imcufidem/registro/manifest.json?v=2026121619">
+  <script src="/imcufidem/xover/xo.js"></script>
+  <link rel="stylesheet" href="/imcufidem/registro/documento.css?v=2026121619">
+  <script defer src="/imcufidem/combo-select.js?v=2026121616"></script>
+  <script src="/library/bootstrap-5.3.3-dist/js/bootstrap.bundle.min.js"></script>
+  <script defer src="/imcufidem/registro/formulario.js?v=2026121619"></script>
+  <script defer src="/imcufidem/registro/registro.js?v=2026121619"></script>
+  <script defer src="/imcufidem/session-access.js?v=2026121619"></script>
+  <style>
+    #autofactura-login-view.login{display:grid;place-items:center;background:#eef3f8!important}
+    #autofactura-access .login-panel{width:min(100%,28rem)}
+    #autofactura-access button[type=submit]{color:white;background:var(--blue);cursor:pointer}
+    #autofactura-access .d-none{display:none}
+  </style>
+</head>
+<body>
+  <div id="autofactura-access" hidden></div>
+  <header><img src="/imcufidem/assets/logotype.png" alt=""></header>
+  <main xo-store="#registro" xo-stylesheet="/imcufidem/registro/registro.xslt?v=2026121619"></main>
+  <noscript>Activa JavaScript para abrir el registro.</noscript>
+</body>
+</html>

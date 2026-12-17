@@ -1,0 +1,11 @@
+<?xml-stylesheet type="text/xsl" href="/imcufidem/assets/herramientas.xslt" target="@#shell #nomina-menu"?>
+<menus>
+  <px-tutorial id="ayuda-imcufidem" label="Tutoriales y práctica"/>
+  <px-refresh id="nomina-refresh" dirty-mode="manual" action="nomina:actualizar" refresh-label="Actualizar nómina"/>
+  <px-to-excel filename="IMCUFIDEM"/>
+  <px-printer aria-label="Imprimir" title="Imprimir" tabindex="0"/>
+  <notifications label="Notificaciones"><resumen/></notifications>
+  <divider/>
+  <account label="Cuenta"><logout label="Salir"/></account>
+  <fullscreen label="Pantalla completa" description="Sal con Esc o Atrás en el navegador."/>
+</menus>

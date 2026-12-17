@@ -1,0 +1,10 @@
+{
+  "projectMode": true,
+  "embeddedArea": true,
+  "center": {
+    "lat": 19.26768,
+    "lng": -99.57499
+  },
+  "zoom": 18,
+  "tileBackend": "/imcufidem/assets/mapa/backend.js?v=2026121504"
+}

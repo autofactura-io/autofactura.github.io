@@ -1,0 +1,354 @@
+<template shadowrootmode="open">
+  <style>
+    :host{display:inline-flex;align-items:center}
+    button{display:grid;place-items:center;width:36px;height:36px;border:none;border-radius:50%;color:var(--px-tutorial-color,#202830);background:none;cursor:pointer;padding:0}
+    button:hover,button:focus-visible{background:#185c9020}
+  </style>
+  <button type="button" part="launch" title="Tutoriales y práctica" aria-label="Tutoriales y práctica">
+    <span aria-hidden="true" style="display:inline-grid;place-items:center;box-sizing:border-box;width:17px;height:17px;border:1.5px solid currentColor;border-radius:50%;font:600 13px/1 Arial,sans-serif;color:var(--px-tutorial-color,#202830)">?</span>
+  </button>
+  <script>
+    const doc=self.ownerDocument, win=doc.defaultView;
+    const attr=(node,...names)=>names.map(n=>node.getAttribute(n)?.trim()).find(Boolean)||'';
+    const clean=s=>s.trim().replace(/\s+/g,' ');
+    const tags={step:'step',paso:'step',substep:'step',subpaso:'step',question:'question',pregunta:'question'};
+    function parse(input){
+      const source=typeof input==='string'?input:new XMLSerializer().serializeToString(input);
+      if(source.length>65536||/<!DOCTYPE|<!ENTITY/i.test(source))throw Error('XML no permitido.');
+      const xml=new DOMParser().parseFromString(source,'application/xml');
+      const root=xml.documentElement;
+      if(root.nodeName!=='tutorial'||xml.querySelector('parsererror'))throw Error('Se esperaba un XML con raíz tutorial.');
+      const steps=[];
+      const exam=['exam','examen','quiz'].includes(attr(root,'mode','modo'));
+      function walk(parent,path,group,groups=[]){
+        if(path.length>6)throw Error('Demasiados niveles en el tutorial.');
+        [...parent.children].forEach((node,i)=>{
+          const kind=tags[node.nodeName],number=path.concat(i+1);
+          if(!Object.hasOwn(tags,node.nodeName))throw Error('Elemento no válido en el tutorial.');
+          const title=attr(node,'title','titulo');
+          const text=attr(node,'text','texto')||clean([...node.childNodes].filter(n=>n.nodeType===3||n.nodeType===4).map(n=>n.textContent).join(' '));
+          const locators=[
+            ['id',attr(node,'id')],['name',attr(node,'name','nombre')],
+            ['data-tutorial',attr(node,'hint','marca')],['aria-label',attr(node,'label','etiqueta')],
+            ['selector',attr(node,'selector')],['text',attr(node,'match','coincide')]
+          ].filter(pair=>pair[1]);
+          const question=exam||kind==='question';
+          if(locators.length>1)throw Error('Usa una sola referencia por paso.');
+          if(locators.length||!node.children.length||text){
+            const [by,value]=locators[0]||[];
+            if(question&&!by)throw Error('Cada pregunta necesita un objetivo.');
+            if(!title&&!text)throw Error('Falta la instrucción del paso.');
+            if(by==='selector'&&!/^(?:[.#][\w-]+|[a-z][\w-]*|\[data-[\w-]+(?:=["']?[\w-]+["']?)?\])(?:[.#][\w-]+|\[data-[\w-]+(?:=["']?[\w-]+["']?)?\]| [a-z][\w-]*)*$/i.test(value))throw Error('Usa un selector simple sin expresiones.');
+            const advance=attr(node,'advance','avanzar')||'manual';
+            if(!['manual','click','change'].includes(advance)||(!by&&advance!=='manual'))throw Error('Avance no válido.');
+            steps.push({number:number.join('.'),groups,ownTitle:title,title:title||group,text,by,value,question,advance,feedback:attr(node,'feedback','explicacion')});
+          }
+          const section=title&&!locators.length&&!text&&node.children.length;
+          walk(node,number,title||group,section?groups.concat({number:number.join('.'),title}):groups);
+        });
+      }
+      walk(root,[],'');
+      if(!steps.length||steps.length>100)throw Error('Se requieren entre 1 y 100 pasos.');
+      return {title:attr(root,'title','titulo')||'Tutorial',steps};
+    }
+    // La versión impresa usa exactamente la jerarquía validada por el recorrido.
+    function markdownText(value){
+      return clean(String(value)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/[\\*_~\[\]|#\x60]/g,'\\$&').replace(/^([+-]|\d+[.)])(?=\s)/,m=>m.slice(0,-1)+'\\'+m.slice(-1));
+    }
+    function toMarkdown(input,{title='',includePractice=true}={}){
+      let root=input?.documentElement||input;
+      if(typeof input==='string'){
+        if(/<!DOCTYPE|<!ENTITY/i.test(input))throw Error('XML no permitido.');
+        root=new DOMParser().parseFromString(input,'application/xml').documentElement;
+      }
+      if(!['tutorial','tutoriales'].includes(root?.nodeName))throw Error('Se esperaba tutorial o tutoriales.');
+      const single=root.nodeName==='tutorial';
+      const plans=(single?[root]:[...root.children]).map(parse);
+      const lines=[];
+      if(!single||title)lines.push('# '+markdownText(title||attr(root,'title','titulo','ancla')||'Tutoriales'),'');
+      for(const plan of plans){
+        const visible=plan.steps.filter(step=>includePractice||!step.question);
+        if(!visible.length)continue;
+        lines.push((single&&!title?'# ':'## ')+markdownText(plan.title),'');
+        let prior=[];
+        for(const step of visible){
+          step.groups.forEach((group,i)=>{
+            if(group!==prior[i])lines.push('**'+group.number+' · '+markdownText(group.title)+'**','');
+          });
+          prior=step.groups;
+          const label=step.ownTitle&&step.ownTitle!==step.text?' · '+markdownText(step.ownTitle):'';
+          const text=step.text||(!label?step.title:'');
+          lines.push('**'+step.number+label+'**'+(text?' '+markdownText(text):''),'');
+        }
+      }
+      return lines.join('\n').trimEnd()+'\n';
+    }
+    function downloadMarkdown(input,options={}){
+      const text=toMarkdown(input,options);
+      const name=clean(options.title||text.split('\n',1)[0].slice(2)||'tutorial')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').slice(0,80);
+      const url=win.URL.createObjectURL(new Blob([text],{type:'text/markdown;charset=utf-8'}));
+      // El enlace aislado evita que el enrutador del shell intercepte la descarga.
+      const frame=doc.createElement('iframe');
+      frame.hidden=true;
+      try{
+        doc.body.insertAdjacentElement('beforeend',frame);
+        const link=frame.contentDocument.createElement('a');
+        link.download='instrucciones-'+(name||'tutorial').toLowerCase()+'.md';
+        link.href=url;
+        frame.contentDocument.documentElement.append(link);
+        link.click();
+      }finally{
+        win.setTimeout(()=>{frame.remove();win.URL.revokeObjectURL(url)},10000);
+      }
+    }
+
+    const panelCSS=`
+      :host{all:initial;position:fixed!important;inset:0!important;box-sizing:border-box;width:100%!important;height:100%!important;margin:0!important;padding:0!important;border:none!important;background:transparent!important;pointer-events:none!important;overflow:visible!important;z-index:2147483646!important}
+      :host::backdrop{background:transparent!important;backdrop-filter:none!important;pointer-events:none!important}
+      *{box-sizing:border-box}
+      .ring{position:fixed;pointer-events:none;border:3px solid #12adbc;border-radius:10px;box-shadow:0 0 0 2px #fff,0 0 0 150vmax #10253c48}
+      .card{position:fixed;pointer-events:auto;width:min(365px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:white;color:#152f4f;box-shadow:0 12px 45px #09264242,0 1px 5px #09264225;border:1px solid #c7d8e7;border-radius:15px;font:14px/1.48 "Segoe UI",system-ui,sans-serif;padding:17px 19px;overflow-wrap:anywhere}
+      header,footer{display:flex;align-items:center;gap:8px}header{color:#136675;font-weight:650;font-size:13px;justify-content:space-between}
+      h2{font-weight:650;font-size:19px;line-height:1.23;margin:12px 0 7px}
+      p{white-space:pre-line;margin:7px 0;color:#395570}
+      .meter{height:4px;border-radius:4px;background:#e1edf2;margin-top:9px;overflow:hidden}
+      .meter div{height:100%;background:#0b929d}
+      small{font:12px/1.5 "Segoe UI",sans-serif;color:#61758a}
+      footer{margin-top:15px;flex-wrap:wrap;justify-content:flex-end}
+      button{border-radius:8px;background:white;color:#25528a;border:1px solid #c7d8e7;padding:8px 12px;font:600 13px "Segoe UI",system-ui,sans-serif;cursor:pointer}
+      button:hover{background:#edf6fa}button:focus-visible{outline:3px solid #30abbc;outline-offset:1px}
+      button.primary{background:#245794;border-color:#245794;color:white}
+      footer.catalog{display:grid;grid-template-columns:minmax(0,1fr)}
+      footer.catalog button{text-align:left;white-space:normal}
+      button.close{padding:2px 8px;font-size:19px;border:none}
+      [role=status]:not(:empty){margin-top:10px;background:#edf5fb;color:#235175;font-size:13px;padding:8px 10px;border-radius:7px}
+      [hidden]{display:none!important}
+      @media print{:host{display:none!important}}
+    `;
+    let session,request,reader;
+    const emit=(name,detail)=>self.dispatchEvent(new CustomEvent('px-tutorial:'+name,{bubbles:true,composed:true,detail}));
+    function stop(reason='cancel'){
+      reader?.remove();reader=null;
+      request?.abort();request=null;
+      const s=session;if(!s)return;
+      session=null;
+      s.controller.abort();s.observer.disconnect();win.cancelAnimationFrame(s.frame);
+      s.overlay.remove();
+      if(s.previous?.isConnected&&!s.previous.closest('[inert]'))s.previous.focus({preventScroll:true});
+      if(reason==='cancel'&&s.plan)emit('cancel',{index:s.index});
+    }
+    function mount(){
+      stop('replace');
+      doc.dispatchEvent(new CustomEvent('px-tutorial:exclusive',{detail:self}));
+      const overlay=doc.createElement('px-tutorial-panel');
+      overlay.setAttribute('popover','manual');
+      overlay.setAttribute('data-px-tutorial','');
+      // El popover se mueve entre el árbol de sombra y el diálogo activo.
+      // La regla debe estar en el mismo árbol que el popover para aislar ::backdrop.
+      const reset=doc.createElement('style');
+      reset.textContent='px-tutorial-panel[data-px-tutorial]::backdrop{display:none!important;background:none!important;backdrop-filter:none!important;pointer-events:none!important}';
+      overlay.appendChild(reset);
+      const root=overlay.attachShadow({mode:'open'});
+      root.innerHTML='<div class="ring" hidden></div><section role="region" aria-label="Asistente" class="card"><header><span></span><button class="close" type="button" aria-label="Cerrar tutorial">×</button></header><div class="meter"><div></div></div><div aria-live="polite"><h2 tabindex="-1"></h2><p></p><small></small></div><div role="status"></div><footer></footer></section>';
+      const style=doc.createElement('style');style.textContent=panelCSS;root.prepend(style);
+      const q=sel=>root.querySelector(sel);
+      const controller=new AbortController();
+      const s=session={overlay,root,q,controller,previous:doc.activeElement,index:0,results:new Map(),card:q('.card'),ring:q('.ring'),status:q('[role=status]')};
+      const listen=(target,name,fn,capture=false)=>target.addEventListener(name,fn,{signal:controller.signal,capture});
+      const schedule=()=>{
+        if(session!==s||s.frame)return;
+        s.frame=win.requestAnimationFrame(()=>{s.frame=0;if(session===s)layout(s)});
+      };
+      s.observer=new MutationObserver(schedule);
+      s.observer.observe(doc.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['id','name','aria-label','data-tutorial','hidden','class','style','open','inert','disabled']});
+      listen(doc,'px-tutorial:exclusive',e=>{if(e.detail!==self)stop()});
+      for(const ev of ['scroll','resize','transitionend','animationend','fullscreenchange'])listen(win,ev,schedule,true);
+      listen(q('.close'),'click',()=>stop());
+      listen(overlay,'click',e=>e.stopPropagation());
+      const outside=e=>!e.composedPath().includes(overlay);
+      const intercept=e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();stop();return}
+        if(!outside(e))return;
+        const step=s.step;
+        if(!step)return;
+        const hit=s.target&&e.composedPath().includes(s.target);
+        if(step.question){
+          if(e.type==='keydown'&&e.key==='Tab')return;
+          e.preventDefault();e.stopImmediatePropagation();
+          if(!s.target||s.results.has(s.index))return;
+          if(e.type==='click'||e.type==='keydown'&&!e.repeat&&['Enter',' '].includes(e.key)){
+            s.results.set(s.index,!!hit);
+            emit('answer',{index:s.index,correct:!!hit});
+            if(session===s)show(s);
+          }
+        }else if(hit&&e.type===step.advance&&!s.advancing){
+          s.advancing=true;
+          win.setTimeout(()=>{if(session===s&&s.step===step)forward(s)},0);
+        }
+      };
+      for(const ev of ['keydown','click','change','pointerdown','pointerup','mousedown','mouseup','dblclick','auxclick','contextmenu','submit','beforeinput','dragstart'])listen(win,ev,intercept,true);
+      return s;
+    }
+    function resolve(step,scope){
+      const {by,value}=step;
+      if(!by)return [];
+      const selector=by==='selector'?value:by==='text'?'button,a,[role=button],label':('['+by+']');
+      return [...scope.querySelectorAll(selector)].filter(el=>{
+        if(by==='text'?clean(el.textContent)!==value:by!=='selector'&&el.getAttribute(by)!==value)return false;
+        if(el.closest('[hidden],[inert],[aria-hidden=true]')||el.matches('input[type=password],[type=hidden]'))return false;
+        const rect=el.getBoundingClientRect();
+        return rect.width>0&&rect.height>0&&win.getComputedStyle(el).visibility==='visible';
+      });
+    }
+    function layout(s){
+      if(!self.isConnected){stop('removed');return}
+      const {overlay,card,ring,step}=s;
+      const scope=[...doc.querySelectorAll('dialog[open]')].filter(d=>d.matches(':modal')).at(-1)||doc.fullscreenElement||doc.body;
+      const destination=scope===doc.body?(self.shadowRoot||self):scope;
+      if(overlay.parentNode!==destination)destination.appendChild(overlay);
+      if(overlay.showPopover&&!overlay.matches(':popover-open'))overlay.showPopover();
+      const matches=step?resolve(step,scope):[];
+      const el=matches.length===1?matches[0]:null;
+      const reveal=el&&(!step.question||s.results.has(s.index));
+      if(step?.by){
+        const hint=matches.length>1?'Hay varias coincidencias. Acota la referencia.':!el?'Esperando el elemento. Puedes volver o cerrar la guía.':s.feedback||'';
+        if(s.status.textContent!==hint)s.status.textContent=hint;
+      }
+      if(reveal&&(el!==s.target||s.focus)){
+        s.focus=false;
+        if(!step.question&&el.matches('button,input,select,textarea,a[href],[tabindex]')&&!el.disabled)el.focus({preventScroll:true});
+        el.scrollIntoView({behavior:'instant',block:'nearest',inline:'nearest'});
+      }
+      s.target=el;
+      ring.hidden=!reveal;
+      const w=win.innerWidth,h=win.innerHeight,cw=card.offsetWidth,ch=card.offsetHeight;
+      let x=w-cw-18,y=h-ch-20;
+      if(reveal){
+        const r=el.getBoundingClientRect();
+        Object.assign(ring.style,{left:(r.left-5)+'px',top:(r.top-5)+'px',width:(r.width+10)+'px',height:(r.height+10)+'px'});
+        x=r.left+r.width/2-cw/2;
+        if(h-r.bottom>=ch+34)y=r.bottom+18;
+        else if(r.top>=ch+34)y=r.top-ch-18;
+        else if(w-r.right>=cw+32){x=r.right+18;y=r.top}
+        else if(r.left>=cw+32){x=r.left-cw-18;y=r.top}
+        else y=r.top>h/2?12:h-ch-12;
+      }else if(step?.question&&s.side){x=12;y=12}
+      card.style.left=Math.max(12,Math.min(x,w-cw-12))+'px';
+      card.style.top=Math.max(12,Math.min(y,h-ch-12))+'px';
+    }
+    function action(s,text,fn,primary=false){
+      const b=doc.createElement('button');
+      b.type='button';b.textContent=text;b.onclick=fn;if(primary)b.className='primary';
+      s.q('footer').append(b);
+    }
+    function card(s,heading,title,description,info=''){
+      s.q('header span').textContent=heading;s.q('h2').textContent=title;
+      s.q('p').textContent=description;s.q('small').textContent=info;
+      s.q('footer').replaceChildren();s.status.textContent='';s.feedback='';
+      s.q('.meter').hidden=!s.plan;
+      s.card.scrollTop=0;
+    }
+    function forward(s){
+      if(s.index+1<s.plan.steps.length){s.index++;show(s);return}
+      s.step=null;s.target=null;
+      const total=s.results.size,correct=[...s.results.values()].filter(Boolean).length;
+      card(s,s.plan.title,total?'Resultado de la práctica':'Recorrido completado',total?correct+' de '+total+' respuestas correctas.':'Has recorrido los '+s.plan.steps.length+' pasos.');
+      action(s,'Repetir',()=>{s.results.clear();s.index=0;show(s)});
+      action(s,'Terminar',()=>stop('done'),true);
+      layout(s);s.q('h2').focus({preventScroll:true});
+      emit('complete',{total,correct,steps:s.plan.steps.length});
+    }
+    function show(s){
+      const item=s.plan.steps[s.index];
+      s.step=item;s.target=null;s.focus=true;s.advancing=false;
+      const answered=s.results.has(s.index),ask=item.question&&!answered;
+      card(s,s.plan.title+' · '+(s.index+1)+' de '+s.plan.steps.length,item.number+'  '+(item.title||(item.question?'Pregunta':'Paso')),item.text,
+        ask?'Señala la opción en pantalla. La acción no se ejecutará.':item.question?'Respuesta registrada.':item.advance==='click'?'Pulsa el elemento para continuar.':item.advance==='change'?'Modifica la selección para continuar.':'');
+      s.q('.meter div').style.width=(s.index+1)/s.plan.steps.length*100+'%';
+      if(answered)s.feedback=(s.results.get(s.index)?'Correcto.':'La respuesta correcta está resaltada.')+' '+item.feedback;
+      if(item.question)action(s,'Mover tarjeta',()=>{s.side=!s.side;layout(s)});
+      if(s.index&&!item.question&&!s.plan.steps[s.index-1].question)action(s,'Anterior',()=>{s.index--;show(s)});
+      if(!ask)action(s,s.index===s.plan.steps.length-1?'Finalizar':item.advance==='manual'||answered?'Siguiente':'Omitir',()=>forward(s),true);
+      layout(s);
+      if(ask||!s.target)s.q('h2').focus({preventScroll:true});
+      emit('step',{index:s.index,number:item.number,question:item.question});
+    }
+    function start(input){
+      const plan=parse(input),s=mount();s.plan=plan;show(s);
+    }
+    async function load(path){
+      const url=new URL(path,doc.baseURI);
+      if(url.origin!==location.origin||!/^https?:$/.test(url.protocol))throw Error('El XML debe ser del mismo origen.');
+      request?.abort();
+      const pending=request=new AbortController();
+      const response=await fetch(url,{signal:pending.signal,redirect:'error',cache:'no-store'});
+      if(!response.ok)throw Error('No se pudo abrir el tutorial.');
+      const xml=await response.text();
+      if(pending===request&&self.isConnected)start(xml);
+    }
+    async function viewMarkdown(text,title='Instrucciones'){
+      const initial=session;
+      const {openReader}=await import('/imcufidem/widgets/markdown/viewer.js?v=2026121508');
+      if(initial!==session||!self.isConnected)return;
+      stop('replace');
+      reader=doc.createElement('div');
+      (self.shadowRoot||self).append(reader);
+      openReader(reader,text,title);
+    }
+    async function suggest(s,source){
+      const title=self.getAttribute('context')||'En esta pantalla';
+      card(s,'Tutoriales y práctica',title,'Consultando recorridos…');
+      try{
+        const catalog=await source(s.controller.signal);
+        if(session!==s)return;
+        const root=catalog?.documentElement||catalog;
+        if(root?.localName!=='tutoriales')throw Error();
+        const options=[...root.children].filter(n=>n.localName==='tutorial');
+        card(s,'Tutoriales y práctica',title,options.length?'Elige una guía o practica identificando los controles.':'Aún no hay recorridos para esta sección.');
+        s.q('footer').classList.add('catalog');
+        options.forEach((node,i)=>{
+          const exam=['exam','examen','quiz'].includes(attr(node,'modo','mode'));
+          const name=attr(node,'titulo','title')||(exam?'Práctica':'Guía');
+          action(s,name,()=>{
+            try{start(node)}catch{if(session===s)s.status.textContent='El recorrido no tiene un formato válido.'}
+          },i===0);
+        });
+        if(options.length)action(s,'Leer instrucciones',async()=>{
+          try{await viewMarkdown(toMarkdown(root,{title}),title)}
+          catch{if(session===s){s.status.textContent='No se pudo abrir el visor.';layout(s)}}
+        });
+      }catch{
+        if(session!==s)return;
+        card(s,'Tutoriales y práctica',title,'No se pudieron consultar los recorridos.');
+        action(s,'Reintentar',()=>suggest(s,source),true);
+      }
+      layout(s);
+    }
+    function menu(){
+      if(session){stop();return}
+      const s=mount();
+      const paths=[['Guía paso a paso',self.getAttribute('src')],['Practicar',self.getAttribute('quiz-src')]].filter(([,p])=>p);
+      card(s,'Ayuda interactiva',self.getAttribute('label')||'Aprende en esta pantalla',paths.length?'Sigue las indicaciones o comprueba si puedes encontrar cada control.':'Elige un recorrido en la aplicación.');
+      for(const [text,path] of paths)action(s,text,async()=>{
+        s.status.textContent='Abriendo…';
+        try{await load(path)}catch(error){if(session===s&&error.name!=='AbortError'){s.status.textContent=error.message;layout(s)}}
+      },path===paths[0][1]);
+      if(!paths.length){
+        let source;
+        emit('request',{provide:fn=>{source=fn}});
+        if(typeof source==='function')suggest(s,source);
+      }
+      if(session===s){layout(s);s.q('h2').focus({preventScroll:true})}
+    }
+    constructor.extend({
+      init(){
+        const button=self.parts.launch;
+        if(button)button.onclick=e=>{e.stopPropagation();menu()};
+        self.dispatchEvent(new CustomEvent('px-tutorial:ready',{bubbles:true}));
+      },
+      start,load,stop(){stop()},menu,toMarkdown,downloadMarkdown,viewMarkdown
+    });
+  </script>
+</template>

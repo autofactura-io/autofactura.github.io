@@ -1,0 +1,20 @@
+#emisores{max-width:1080px;margin:auto}
+#emisores :is(.em-listado,.em-registro){background:#fff;border:1px solid var(--line);border-radius:10px;padding:clamp(14px,2vw,24px);margin-bottom:16px}
+#emisores h2{text-align:left;font-size:19px;font-weight:650;margin:0 0 12px}
+#emisores .grid{min-height:0;max-height:36vh}
+#emisores .grid tr{cursor:auto}
+#emisores .em-listado p{margin:0}
+#emisores a{color:var(--blue);text-underline-offset:3px}
+#emisores .em-info,#emisores .em-aviso:not(:empty){background:#edf5ff;color:#224366;border-left:3px solid var(--blue);padding:12px 14px}
+#emisores .em-aviso:empty,#registro-error:empty{display:none}
+#registro-emisor{display:grid;gap:18px}
+#registro-emisor fieldset{margin:0;padding:0;border:none;min-width:0}
+#registro-emisor legend{float:none;font-size:15px;font-weight:650;border-bottom:1px solid var(--line);padding:0 0 7px;margin-bottom:12px}
+#registro-emisor .registro-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:end}
+#registro-emisor :is(label,input,select){min-width:0;max-width:100%}
+#registro-emisor :is(input,select):disabled{background:#f3f6fa;color:#536882;opacity:1}
+#registro-emisor .registro-autoriza{display:flex;align-items:flex-start;gap:10px;font-weight:400}
+#registro-emisor [type=checkbox]{flex:none;margin-top:3px;accent-color:var(--blue)}
+#registro-error{color:#8f2230;font-weight:600}
+#registro-emisor .registro-acciones{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:680px){#registro-emisor .registro-campos{grid-template-columns:minmax(0,1fr)}}

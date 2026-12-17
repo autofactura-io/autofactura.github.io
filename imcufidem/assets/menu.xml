@@ -1,0 +1,14 @@
+<sitemap>
+  <item title="Nómina" target="nomina" store="#nomina"/>
+  <item title="Recibos de nómina" target="recibos" store="#recibos"/>
+  <item title="Plazas ocupadas" target="plazas" store="#plazas"/>
+  <item title="FUMP" target="fump" store="#fump"/>
+  <item title="Organigrama" target="organigrama" store="#organigrama"/>
+  <item title="Colaboradores" target="colaboradores" store="#personal"/>
+  <item title="Puestos" target="puestos" store="#puestos"/>
+  <item title="Departamentos" target="departamentos" store="#departamentos"/>
+  <item title="Catálogos de personal" target="catalogos" store="#catalogos"/>
+  <item title="Control de asistencia" target="asistencia" store="#lugares"/>
+  <item title="Jornadas e incidencias" target="jornadas" store="#jornadas"/>
+  <item title="Razones sociales emisoras" target="emisores" store="#emisores"/>
+</sitemap>

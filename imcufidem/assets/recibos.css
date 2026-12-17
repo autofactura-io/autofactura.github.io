@@ -1,0 +1,39 @@
+.receipt-controls,.receipt-step,.receipt-heading,.receipt-person,.receipt-line,.receipt-sum,.receipt-net,.receipt-period{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.receipt-controls{margin:0 auto 18px;max-width:1000px;flex-wrap:wrap;align-items:end}
+.receipt-controls label{flex:1;min-width:min(255px,100%)}
+.receipt-controls select{min-width:0;text-overflow:ellipsis}
+.receipt-step button{font-size:21px;line-height:20px}
+#receipt-link{white-space:nowrap}
+#recibo-nomina{font:14px/1.45 'Segoe UI',Arial,sans-serif;max-width:1000px;padding:clamp(16px,3vw,38px);border:1px solid #d4ddea;border-radius:8px;box-shadow:0 5px 20px #1329470a;color:#192e46;font-variant-numeric:tabular-nums}
+.receipt-heading{padding-bottom:18px;border-bottom:3px solid #215284}
+.receipt-heading img{width:114px;max-width:22%}
+.receipt-heading div{flex:1}
+.receipt-heading strong{font-size:13px;color:#42617c}
+.receipt-heading h2{font-size:24px;text-align:left;font-weight:700;margin:3px 0 0}
+.receipt-heading>span{color:#85440d;background:#fff6e3;border:1px solid #dcb77b;padding:6px 12px;text-align:center;text-transform:uppercase;letter-spacing:.06em;font-size:11px;font-weight:700;border-radius:4px}
+.receipt-period{padding:15px 0;border-bottom:1px solid #d7e0ed;color:#435d75;font-size:12px;flex-wrap:wrap}
+.receipt-period b{display:block;font-size:14px;color:#192e46}
+.receipt-person{margin:20px 0 10px;font-size:17px}
+.receipt-person span{white-space:nowrap;font-size:14px}
+.receipt-info,.receipt-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+#recibo-nomina .cfdi-field{grid-template-columns:34% minmax(0,1fr);min-height:29px;font-size:13px}
+#recibo-nomina .cfdi-label{color:#38556e;background:#f3f6fa;border:0}
+.receipt-lines{margin:24px 0 18px}
+.receipt-group{display:flex;flex-direction:column;min-width:0}
+.receipt-group h3{background:#235380;color:white;font-size:13px;margin:0;padding:8px 10px;text-align:left}
+.receipt-line,.receipt-sum{padding:8px 10px;border-bottom:1px solid #d7e0ed}
+.receipt-line span:last-child,.receipt-sum strong{white-space:nowrap}
+.receipt-sum{margin-top:auto;background:#eef3f8;font-weight:600}
+.receipt-group p{margin:10px;font-size:13px}
+.receipt-net{padding:12px 16px;background:#e3eff5;border-left:4px solid #176b7a;font-size:17px;font-weight:600}
+.receipt-net small{display:inline;font-size:12px}
+.receipt-net strong{font-size:23px}
+.receipt-note{margin-top:18px;text-align:center;font-size:12px;color:#4e6074}
+.receipt-warn{margin:12px 0 0;color:#87460e}
+@media screen and (max-width:760px){.receipt-info,.receipt-lines{grid-template-columns:1fr;gap:12px}.receipt-heading{flex-wrap:wrap}.receipt-heading h2{font-size:19px}.receipt-controls label{flex-basis:100%}}
+@media print{
+ body:has(#recibo-nomina) #shell>:not(main),#contenido:has(#recibo-nomina)>:not(#recibo-nomina){display:none!important}
+ body:has(#recibo-nomina) :is(#app,#autofactura-app,#shell,#shell>main,#contenido){height:auto!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important}
+ #recibo-nomina{background:white;box-shadow:none;border:none;padding:4mm;max-width:none;font-size:10pt;print-color-adjust:exact;break-inside:avoid}
+ #recibo-nomina .receipt-line{padding-block:4px}
+}
