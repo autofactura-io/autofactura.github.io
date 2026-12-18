@@ -69,6 +69,31 @@ window.createAttendance=function({api,run,active,navigate}){
     store().document=doc;store().isActive=true;
     await store().render();
   }
+  async function removePlace(id){
+    if(view!=='lugar'||!id||!active())return;
+    const place=[...config.children].find(n=>n.localName==='lugar'&&n.getAttribute('id')===id);
+    if(place?.getAttributeNS('https://autofactura.io/authorization','borrar')!=='1'||!place.getAttribute('version'))return;
+    const name=place.getAttribute('nombre');
+    if(!confirm('¿Eliminar el lugar «'+name+'»? Esta acción es permanente.'))return;
+    const change=xo.xml.createDocument('<cambio entidad="lugar" accion="eliminar"/>').documentElement;
+    for(const key of ['id','version'])change.setAttribute(key,place.getAttribute(key));
+    let data;
+    try{
+      data=await api('guardarAsistencia',{},new XMLSerializer().serializeToString(change),'application/xml; charset=utf-8');
+      if(data?.documentElement?.localName!=='asistencia'||[...data.documentElement.children].some(n=>n.localName==='lugar'&&n.getAttribute('id')===id))throw Error();
+    }catch(err){
+      const code=Number(err.status||err.response?.status);
+      if(code===401||code===403)throw err;
+      if(code===409||code===404){
+        await load('#lugares');
+        return show('El lugar cambió, ya no existe o tiene registros vinculados. Se actualizó la lista.');
+      }
+      return show('No se pudo confirmar la eliminación. Actualiza la lista antes de reintentar.');
+    }
+    if(!active())return;
+    config=data.documentElement;
+    await show('Se eliminó el lugar «'+name+'».');
+  }
   function edit(id){
     close();
     const r=id?rows(view).find(row=>row.id===id):{};
@@ -281,6 +306,7 @@ window.createAttendance=function({api,run,active,navigate}){
     const tab=e.target.closest('#asistencia [data-as-vista]');
     if(tab)return run(()=>{view=tab.dataset.asVista;navigate(anchors[view]);return show()});
     const action=e.target.closest('#asistencia [data-as]');
+    if(action?.dataset.as==='eliminar')return run(()=>removePlace(action.dataset.registro));
     if(action)edit(action.dataset.registro);
   });
   return {show,load,close,reset,tabFor};

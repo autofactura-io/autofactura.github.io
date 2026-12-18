@@ -1,4 +1,4 @@
-<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns="http://www.w3.org/1999/xhtml">
+<xsl:stylesheet version="1.0" xmlns:authorization="https://autofactura.io/authorization" exclude-result-prefixes="authorization" xmlns:xsl="http://www.w3.org/1999/XSL/Transform" xmlns="http://www.w3.org/1999/xhtml">
 <xsl:output method="xml" omit-xml-declaration="yes"/>
 <xsl:template match="/">
   <article id="contenido"><section id="asistencia">
@@ -19,7 +19,11 @@
           <tr><td><strong><xsl:value-of select="@nombre"/></strong><small><xsl:value-of select="@sub"/></small></td>
           <td><xsl:value-of select="@detalle"/></td>
           <td><span class="tag"><xsl:choose><xsl:when test="@activo=1">Activo</xsl:when><xsl:otherwise>Inactivo</xsl:otherwise></xsl:choose></span></td>
-          <td><button type="button" data-as="editar" data-registro="{@ref}"><xsl:choose><xsl:when test="@activo=1">Editar</xsl:when><xsl:otherwise>Ver</xsl:otherwise></xsl:choose></button></td></tr>
+          <td><button type="button" data-as="editar" data-registro="{@ref}"><xsl:choose><xsl:when test="@activo=1">Editar</xsl:when><xsl:otherwise>Ver</xsl:otherwise></xsl:choose></button>
+            <xsl:if test="../@vista='lugar' and ../lugar[@id=current()/@ref and @authorization:borrar='1']">
+              <button type="button" data-as="eliminar" data-registro="{@ref}" aria-label="Eliminar lugar {@nombre}">Eliminar</button>
+            </xsl:if>
+          </td></tr>
         </xsl:for-each></tbody></table></div>
     </xsl:when><xsl:otherwise><p class="as-empty">Todavía no hay registros. Selecciona «<xsl:value-of select="asistencia/@alta"/>» para comenzar.</p></xsl:otherwise></xsl:choose>
   </section></article>
