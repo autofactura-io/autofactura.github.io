@@ -69,30 +69,40 @@ window.createAttendance=function({api,run,active,navigate}){
     store().document=doc;store().isActive=true;
     await store().render();
   }
-  async function removePlace(id){
+  const placeActions=new Map([
+    ['baja',['desactivar','Desactivar','desactivó','0']],
+    ['reactivar',['reactivar','Reactivar','reactivó','1']],
+    ['eliminar',['borrar','Eliminar','eliminó',null]]
+  ]);
+  async function changePlace(id,action){
+    const [permission,label,result,expected]=placeActions.get(action);
     if(view!=='lugar'||!id||!active())return;
     const place=[...config.children].find(n=>n.localName==='lugar'&&n.getAttribute('id')===id);
-    if(place?.getAttributeNS('https://autofactura.io/authorization','borrar')!=='1'||!place.getAttribute('version'))return;
+    if(place?.getAttributeNS('https://autofactura.io/authorization',permission)!=='1'||!place.getAttribute('version'))return;
     const name=place.getAttribute('nombre');
-    if(!confirm('¿Eliminar el lugar «'+name+'»? Dejará de aparecer en la lista de lugares.'))return;
-    const change=xo.xml.createDocument('<cambio entidad="lugar" accion="eliminar"/>').documentElement;
+    const detail=action==='eliminar'?' Dejará de aparecer en la lista. Se conservará el historial.':'';
+    if(!confirm('¿'+label+' el lugar «'+name+'»?'+detail))return;
+    const change=xo.xml.createDocument('<cambio entidad="lugar"/>').documentElement;
+    change.setAttribute('accion',action);
     for(const key of ['id','version'])change.setAttribute(key,place.getAttribute(key));
     let data;
     try{
       data=await api('guardarAsistencia',{},new XMLSerializer().serializeToString(change),'application/xml; charset=utf-8');
-      if(data?.documentElement?.localName!=='asistencia'||[...data.documentElement.children].some(n=>n.localName==='lugar'&&n.getAttribute('id')===id))throw Error();
+      if(data?.documentElement?.localName!=='asistencia')throw Error();
+      const updated=[...data.documentElement.children].find(n=>n.localName==='lugar'&&n.getAttribute('id')===id);
+      if(expected===null?!!updated:updated?.getAttribute('activo')!==expected)throw Error();
     }catch(err){
       const code=Number(err.status||err.response?.status);
       if(code===401||code===403)throw err;
       if(code===409||code===404){
         await load('#lugares');
-        return show('El lugar cambió, ya no existe o tiene registros vinculados. Se actualizó la lista.');
+        return show('El lugar cambió, ya no existe o tiene registros vinculados activos. Se actualizó la lista.');
       }
-      return show('No se pudo confirmar la eliminación. Actualiza la lista antes de reintentar.');
+      return show('No se pudo confirmar el cambio. Actualiza la lista antes de reintentar.');
     }
     if(!active())return;
     config=data.documentElement;
-    await show('Se eliminó el lugar «'+name+'».');
+    await show('Se '+result+' el lugar «'+name+'».');
   }
   function edit(id){
     close();
@@ -295,7 +305,7 @@ window.createAttendance=function({api,run,active,navigate}){
         config=data.documentElement;close();await show('Configuración actualizada.');
       });
     }
-    if(id&&!locked)foot.append(button('Desactivar',()=>{if(confirm('¿Desactivar este registro de asistencia?'))save('baja')},'as-danger'));
+    if(id&&!locked&&(view!=='lugar'||r['authorization:desactivar']==='1'))foot.append(button('Desactivar',()=>{if(confirm('¿Desactivar este registro de asistencia?'))save('baja')},'as-danger'));
     foot.append(button(locked?'Cerrar':'Cancelar',close));
     if(!locked)foot.append(el('button',view==='lugar'?'Guardar lugar':'Guardar',{type:'submit',class:'primary'}));
     form.onsubmit=e=>{e.preventDefault();save(id?'editar':'alta')};
@@ -306,7 +316,7 @@ window.createAttendance=function({api,run,active,navigate}){
     const tab=e.target.closest('#asistencia [data-as-vista]');
     if(tab)return run(()=>{view=tab.dataset.asVista;navigate(anchors[view]);return show()});
     const action=e.target.closest('#asistencia [data-as]');
-    if(action?.dataset.as==='eliminar')return run(()=>removePlace(action.dataset.registro));
+    if(placeActions.has(action?.dataset.as))return run(()=>changePlace(action.dataset.registro,action.dataset.as));
     if(action)edit(action.dataset.registro);
   });
   return {show,load,close,reset,tabFor};

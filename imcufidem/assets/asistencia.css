@@ -5,7 +5,9 @@
 #asistencia [role=status]{color:#11624c;margin-bottom:10px}
 #asistencia .grid{min-height:0;max-height:none}
 #asistencia tr{cursor:auto}
-#asistencia button[data-as="eliminar"]{color:#a22132;margin-inline-start:4px}
+#asistencia .as-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
+#asistencia .as-actions button[data-as="reactivar"]{color:#12683f}
+#asistencia .as-actions button[data-as="eliminar"]{color:#a22132}
 #asistencia button[data-as="eliminar"]:hover{background:#fff1f2}
 #asistencia td small{display:block}
 #as-ficha{width:min(880px,96vw);max-width:none;max-height:94dvh;padding:0;color:#172e4d}

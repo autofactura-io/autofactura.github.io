@@ -19,11 +19,20 @@
           <tr><td><strong><xsl:value-of select="@nombre"/></strong><small><xsl:value-of select="@sub"/></small></td>
           <td><xsl:value-of select="@detalle"/></td>
           <td><span class="tag"><xsl:choose><xsl:when test="@activo=1">Activo</xsl:when><xsl:otherwise>Inactivo</xsl:otherwise></xsl:choose></span></td>
-          <td><button type="button" data-as="editar" data-registro="{@ref}"><xsl:choose><xsl:when test="@activo=1">Editar</xsl:when><xsl:otherwise>Ver</xsl:otherwise></xsl:choose></button>
-            <xsl:if test="../@vista='lugar' and ../lugar[@id=current()/@ref and @authorization:borrar='1']">
+          <td><div class="as-actions"><button type="button" data-as="editar" data-registro="{@ref}"><xsl:choose><xsl:when test="@activo=1">Editar</xsl:when><xsl:otherwise>Ver</xsl:otherwise></xsl:choose></button>
+            <xsl:variable name="place" select="../lugar[../@vista='lugar' and @id=current()/@ref]"/>
+            <xsl:choose>
+              <xsl:when test="$place[@activo='1' and @authorization:desactivar='1']">
+                <button type="button" data-as="baja" data-registro="{@ref}" aria-label="Desactivar lugar {@nombre}">Desactivar</button>
+              </xsl:when>
+              <xsl:when test="$place[@activo='0' and @authorization:reactivar='1']">
+                <button type="button" data-as="reactivar" data-registro="{@ref}" aria-label="Reactivar lugar {@nombre}">Reactivar</button>
+              </xsl:when>
+            </xsl:choose>
+            <xsl:if test="$place/@authorization:borrar='1'">
               <button type="button" data-as="eliminar" data-registro="{@ref}" aria-label="Eliminar lugar {@nombre}">Eliminar</button>
             </xsl:if>
-          </td></tr>
+          </div></td></tr>
         </xsl:for-each></tbody></table></div>
     </xsl:when><xsl:otherwise><p class="as-empty">Todavía no hay registros. Selecciona «<xsl:value-of select="asistencia/@alta"/>» para comenzar.</p></xsl:otherwise></xsl:choose>
   </section></article>
