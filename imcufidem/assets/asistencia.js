@@ -74,7 +74,7 @@ window.createAttendance=function({api,run,active,navigate}){
     const place=[...config.children].find(n=>n.localName==='lugar'&&n.getAttribute('id')===id);
     if(place?.getAttributeNS('https://autofactura.io/authorization','borrar')!=='1'||!place.getAttribute('version'))return;
     const name=place.getAttribute('nombre');
-    if(!confirm('¿Eliminar el lugar «'+name+'»? Esta acción es permanente.'))return;
+    if(!confirm('¿Eliminar el lugar «'+name+'»? Dejará de aparecer en la lista de lugares.'))return;
     const change=xo.xml.createDocument('<cambio entidad="lugar" accion="eliminar"/>').documentElement;
     for(const key of ['id','version'])change.setAttribute(key,place.getAttribute(key));
     let data;
